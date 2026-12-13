@@ -28,12 +28,15 @@ from cis.api import app  # noqa: E402
 # Em serverless a Vercel pode NÃO executar o lifespan do ASGI, então as tabelas
 # nunca seriam criadas e toda requisição daria 500. Inicializa aqui, na carga do
 # módulo (uma vez por cold start), de forma tolerante a falhas.
-try:
-    from cis import store, accounts  # noqa: E402
-    store.init_all()
-    accounts.init()
-except Exception as _exc:  # noqa: BLE001
-    import logging
-    logging.getLogger('cis').warning('Falha na inicialização serverless: %s', _exc)
+import logging as _logging  # noqa: E402
+from cis import store as _store, accounts as _accounts  # noqa: E402
+
+# Inicializa cada banco de forma independente: uma falha não pode impedir a outra
+# (ex.: tabela de contas precisa existir mesmo se os workspaces falharem).
+for _name, _fn in (('workspaces', _store.init_all), ('accounts', _accounts.init)):
+    try:
+        _fn()
+    except Exception as _exc:  # noqa: BLE001
+        _logging.getLogger('cis').warning('Falha ao inicializar %s em serverless: %s', _name, _exc)
 
 # A Vercel (runtime Python ASGI) usa o símbolo ``app``.

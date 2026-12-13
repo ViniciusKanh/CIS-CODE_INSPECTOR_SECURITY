@@ -20,8 +20,16 @@ except Exception:  # noqa: BLE001
     _libsql = None
 
 
+def _truthy(v: str) -> bool:
+    return str(v).strip().lower() in ('1', 'true', 'yes', 'on')
+
+
 def use_turso() -> bool:
-    return bool(os.environ.get('TURSO_DATABASE_URL'))
+    # Turso só é ativado com opt-in explícito (CIS_ENABLE_TURSO=1) + URL definida.
+    # Em serverless (Vercel) o libSQL é instável, então por padrão fica DESLIGADO e
+    # o app usa SQLite — garantindo que login e navegação funcionem. Em container,
+    # defina CIS_ENABLE_TURSO=1 para usar o Turso de verdade.
+    return _truthy(os.environ.get('CIS_ENABLE_TURSO', '')) and bool(os.environ.get('TURSO_DATABASE_URL'))
 
 
 def turso_ready() -> bool:
