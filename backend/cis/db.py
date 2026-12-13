@@ -35,28 +35,31 @@ def _replica_path(path: Path) -> str:
     return str(base / Path(path).name)
 
 
+_turso_broken = False  # memoiza falha do Turso no processo (evita repetir timeouts)
+
+
 def connect(path: Path, timeout: int = 30) -> sqlite3.Connection:
     """Abre uma conexão para o caminho dado, no modo ativo (SQLite ou Turso).
 
-    Se o Turso estiver configurado mas falhar (lib ausente, rede, token), cai para
-    SQLite local em vez de derrubar a aplicação — essencial em serverless.
+    O libSQL conecta de forma preguiçosa, então validamos a conexão (sync + query)
+    ANTES de devolvê-la. Se qualquer etapa falhar — lib ausente, rede, token, API —
+    cai para SQLite local em vez de derrubar a aplicação. Essencial em serverless:
+    um Turso quebrado nunca pode envenenar o banco inteiro.
     """
-    if turso_ready():
+    global _turso_broken
+    if turso_ready() and not _turso_broken:
         try:
             conn = _libsql.connect(
                 _replica_path(path),
                 sync_url=os.environ['TURSO_DATABASE_URL'],
                 auth_token=os.environ.get('TURSO_AUTH_TOKEN', ''),
             )
-            try:
-                conn.sync()  # traz o estado atual do Turso
-            except Exception:  # noqa: BLE001
-                pass
+            conn.sync()                 # puxa o estado do Turso (falha aqui = Turso inacessível)
+            conn.execute('SELECT 1')    # valida que a conexão responde a queries
             return conn  # type: ignore[return-value]
-        except Exception:  # noqa: BLE001 — Turso indisponível: usa SQLite local
-            pass
-    conn = sqlite3.connect(path, timeout=timeout)
-    return conn
+        except Exception:  # noqa: BLE001 — Turso indisponível: desliga e usa SQLite local
+            _turso_broken = True
+    return sqlite3.connect(path, timeout=timeout)
 
 
 def finish(conn) -> None:

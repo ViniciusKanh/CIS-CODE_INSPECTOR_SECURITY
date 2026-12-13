@@ -231,9 +231,14 @@ def _set_session_cookie(response, token):
 @app.get('/api/bootstrap')
 def bootstrap(request: Request):
     """Estado inicial para a tela de login/app: se há admin, se permite cadastro e o usuário atual."""
-    return {'users_exist': accounts.count_users() > 0, 'allow_register': config.ALLOW_SELF_REGISTER,
+    try:
+        users_exist = accounts.count_users() > 0
+        branding = accounts.get_config()['branding']
+    except Exception:  # noqa: BLE001 — banco indisponível não pode travar a tela de login
+        users_exist, branding = True, {'product_name': 'CIS — Code Inspector Security', 'org': ''}
+    return {'users_exist': users_exist, 'allow_register': config.ALLOW_SELF_REGISTER,
             'require_auth': config.REQUIRE_AUTH, 'vault': vault.available(), 'version': config.VERSION,
-            'branding': accounts.get_config()['branding'], 'user': current_user(request)}
+            'branding': branding, 'user': current_user(request)}
 
 
 @app.post('/api/auth/login')
@@ -424,7 +429,10 @@ def admin_turso(body: TursoIn, request: Request):
 
 @app.get('/api/health')
 def health():
-    q = store.queue_stats()
+    try:
+        q = store.queue_stats()
+    except Exception:  # noqa: BLE001 — nunca derrubar o health por causa do banco
+        q = {}
     return {'status': 'ok', 'mode': 'local', 'engine': 'static-triage', 'version': config.VERSION, 'workspace': store.workspace.get(), 'worker': config.WORKER_MODE,
             'embedded_worker': config.EMBEDDED_WORKER, 'queue': {'queued': q.get('queued', 0), 'running': q.get('running', 0), 'max_pending': config.MAX_QUEUE}}
 
