@@ -1,0 +1,11 @@
+# Não enviar à Vercel o que não faz parte do deploy web.
+desktop/
+scripts/
+tests/
+docs/media/
+data/
+_github_novo/
+*.spec
+backend/build/
+backend/dist/
+frontend/node_modules/
