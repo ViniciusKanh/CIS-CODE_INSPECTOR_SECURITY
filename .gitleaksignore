@@ -1,0 +1,2 @@
+# Credenciais SINTÉTICAS usadas pelos testes (não são segredos reais).
+tests/test_platform.py:generic-api-key:16

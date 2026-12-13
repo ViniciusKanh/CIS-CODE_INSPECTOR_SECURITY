@@ -1,0 +1,7 @@
+# Opcionais: cofre de chaves do sistema operacional para provedores de IA.
+keyring>=24,<26
+# Scanners Python que podem ser instalados no mesmo ambiente (verifique licenças):
+# bandit>=1.7   (Apache-2.0)
+# semgrep       (LGPL-2.1; instalação pesada)
+# pip-audit     (Apache-2.0; requer rede)
+# checkov       (Apache-2.0)

@@ -1,0 +1,15 @@
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+data/
+.env
+*.db
+*.zip
+!examples/demo.zip
+frontend/node_modules/
+frontend/tsconfig.tsbuildinfo
+tools/bin/
+Claude outputs/
+_github_novo/

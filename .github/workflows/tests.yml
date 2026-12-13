@@ -1,0 +1,72 @@
+name: CIS
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  backend:
+    name: backend (Python ${{ matrix.python }}, sem scanners)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.10', '3.12']
+    env:
+      CIS_INCLUDE_INTERPRETER_DIR: '0'
+      CIS_TOOLS_DIR: /nonexistent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - run: python -m compileall -q backend scripts
+  scanners:
+    name: integração com scanners reais
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python scripts/install_tools.py --only bandit semgrep gitleaks osv-scanner
+      - run: python -m pytest -q
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - run: node --check frontend-legacy/app.js
+  self-audit:
+    name: autoauditoria do CIS (gate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: git archive --format=zip -o /tmp/cis.zip HEAD backend scripts
+      - name: CIS audita o próprio código (relatório SARIF como artefato)
+        run: PYTHONPATH=backend python -m cis.cli --zip /tmp/cis.zip --authorized --profile quick --sarif cis.sarif --markdown cis.md --output cis.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cis-self-audit
+          path: |
+            cis.sarif
+            cis.md

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 72" role="img" aria-labelledby="t" fill="currentColor"><title id="t">CIS — versão monocromática</title>
+  <g transform="translate(4 4)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M54.5 19 32 6 9.5 19v26L32 58l22.5-13" stroke-width="4.5"/>
+    <circle cx="28" cy="32" r="8" stroke-width="3.5"/><path d="M36 32h15" stroke-width="3.5"/>
+  </g>
+  <g transform="translate(4 4)"><circle cx="57" cy="32" r="3.6"/><circle cx="28" cy="32" r="2.4"/></g>
+  <text x="82" y="42" font-family="'Space Grotesk','Segoe UI',Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="3">CIS</text>
+  <text x="84" y="60" font-family="'JetBrains Mono',Consolas,monospace" font-size="9.5" letter-spacing="2.4">CODE INSPECTOR SECURITY</text>
+</svg>

@@ -1,0 +1,89 @@
+@import "tailwindcss";
+@import "@fontsource/space-grotesk/latin-500.css";
+@import "@fontsource/space-grotesk/latin-700.css";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+@import "@fontsource/jetbrains-mono/latin-600.css";
+
+/* Design tokens do CIS — tema escuro SOC */
+@theme {
+  --color-ink-950: #070B14;
+  --color-ink-900: #0D1424;
+  --color-ink-800: #131D30;
+  --color-ink-700: #1A2740;
+  --color-line: #233249;
+  --color-line-strong: #2F4260;
+  --color-fg: #F1F5F9;
+  --color-muted: #94A3B8;
+  --color-dim: #64748B;
+  --color-cyber: #00E5A0;
+  --color-tech: #38BDF8;
+  --color-ai: #A78BFA;
+  --color-crit: #EF4444;
+  --color-high: #F97316;
+  --color-medium: #FACC15;
+  --color-low: #38BDF8;
+  --color-info: #94A3B8;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  --radius-panel: 14px;
+  --animate-pulse-soft: pulse-soft 2.2s ease-in-out infinite;
+  --animate-scan: scan 2.4s linear infinite;
+}
+
+@keyframes pulse-soft { 0%, 100% { opacity: 1 } 50% { opacity: .45 } }
+@keyframes scan { 0% { transform: translateX(-100%) } 100% { transform: translateX(300%) } }
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    background-color: var(--color-ink-950);
+    background-image:
+      radial-gradient(1000px 500px at 85% -10%, rgba(0, 229, 160, .07), transparent 60%),
+      radial-gradient(800px 400px at -10% 110%, rgba(56, 189, 248, .05), transparent 60%),
+      linear-gradient(rgba(35, 50, 73, .22) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(35, 50, 73, .22) 1px, transparent 1px);
+    background-size: auto, auto, 32px 32px, 32px 32px;
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: rgba(0, 229, 160, .3); }
+  *:focus-visible { outline: 2px solid var(--color-cyber); outline-offset: 2px; border-radius: 6px; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 8px; border: 2px solid var(--color-ink-950); }
+  ::-webkit-scrollbar-track { background: transparent; }
+}
+
+@layer components {
+  .panel { background: linear-gradient(180deg, rgba(19, 29, 48, .92), rgba(13, 20, 36, .92)); border: 1px solid var(--color-line); border-radius: var(--radius-panel); }
+  .panel-hover { transition: border-color .15s, transform .15s; }
+  .panel-hover:hover { border-color: var(--color-line-strong); }
+  .eyebrow { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--color-cyber); }
+  .input { width: 100%; background: var(--color-ink-950); border: 1px solid var(--color-line); border-radius: 10px; padding: 9px 12px; color: var(--color-fg); font-size: 14px; }
+  .input:focus { border-color: var(--color-cyber); outline: none; box-shadow: 0 0 0 3px rgba(0, 229, 160, .12); }
+  .input::placeholder { color: var(--color-dim); }
+  .tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  .tbl th { text-align: left; font-family: var(--font-mono); font-weight: 600; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--color-muted); padding: 10px 12px; border-bottom: 1px solid var(--color-line); background: rgba(7, 11, 20, .45); position: sticky; top: 0; }
+  .tbl td { padding: 10px 12px; border-bottom: 1px solid rgba(35, 50, 73, .6); vertical-align: middle; }
+  .tbl tr.row:hover td { background: rgba(56, 189, 248, .04); cursor: pointer; }
+  .mono { font-family: var(--font-mono); }
+  .scanbar { position: relative; overflow: hidden; }
+  .scanbar::after { content: ""; position: absolute; inset: 0; width: 35%; background: linear-gradient(90deg, transparent, rgba(0, 229, 160, .35), transparent); animation: var(--animate-scan); }
+  .md p { margin: .35rem 0; }
+  .md code { font-family: var(--font-mono); font-size: 12px; background: rgba(56, 189, 248, .1); color: #bae6fd; padding: 1px 5px; border-radius: 4px; }
+  .md li { margin: .2rem 0 .2rem 1rem; list-style: disc; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* React Flow no tema do CIS */
+.react-flow__controls { box-shadow: none !important; }
+.react-flow__controls-button { background: #0D1424 !important; border-color: #233249 !important; color: #94A3B8 !important; fill: #94A3B8 !important; }
+.react-flow__controls-button:hover { background: #1A2740 !important; }
+.react-flow__edge-textbg { fill: #0D1424; }

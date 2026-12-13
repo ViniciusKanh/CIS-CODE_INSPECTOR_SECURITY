@@ -1,0 +1,42 @@
+# CIS escalável em uma máquina: API sem worker embutido + N workers consumindo a fila durável.
+# Escale workers com:  docker compose up -d --scale worker=3
+# NÃO exponha a porta fora de 127.0.0.1: o CIS ainda não possui autenticação multiusuário.
+x-cis: &cis
+  build: .
+  image: cis-local:0.3.0
+  environment:
+    CIS_ALLOWED_HOSTS: "localhost,127.0.0.1"
+    CIS_WORKER_MODE: "process"
+    CIS_WORKER_MEMORY_MB: "2048"
+  volumes:
+    - cis-data:/data
+  read_only: true
+  tmpfs:
+    - /tmp:size=1g
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+  pids_limit: 256
+
+services:
+  api:
+    <<: *cis
+    environment:
+      CIS_ALLOWED_HOSTS: "localhost,127.0.0.1"
+      CIS_EMBEDDED_WORKER: "0"
+    ports:
+      - "127.0.0.1:8000:8000"
+    mem_limit: 1g
+  worker:
+    <<: *cis
+    command: ["python", "-m", "cis.worker", "--workers", "2"]
+    working_dir: /app/backend
+    mem_limit: 3g
+    cpus: 2
+  scheduler:
+    <<: *cis
+    command: ["python", "-m", "cis.worker", "--workers", "1", "--with-scheduler"]
+    working_dir: /app/backend
+    mem_limit: 2g
+volumes:
+  cis-data:

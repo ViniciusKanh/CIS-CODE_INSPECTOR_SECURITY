@@ -1,0 +1,608 @@
+{
+  "version": "0.2.0",
+  "generated": "2026-12-13T14:42:43.571137+00:00",
+  "profile": "standard",
+  "profile_name": "Standard Scan",
+  "meta": {
+    "source": "demo.zip",
+    "source_type": "zip"
+  },
+  "findings": [
+    {
+      "rule": "CIS-PY-003",
+      "title": "Desserialização que exige revisão",
+      "severity": "HIGH",
+      "category": "Código",
+      "file": "app.py",
+      "line": 3,
+      "cwe": "CWE-502",
+      "evidence": "API de desserialização potencialmente perigosa.",
+      "remediation": "Não desserialize dados não confiáveis; use formato de dados seguro (JSON) com validação de esquema.",
+      "confidence": "HIGH",
+      "scanner": "cis-static",
+      "description": "Desserialização que exige revisão.",
+      "impact": "Execução remota de código.",
+      "conditions": "",
+      "cve": "",
+      "end_line": 3,
+      "agent": "Static Code Inspector",
+      "tests": "",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/502.html",
+        "OWASP A08:2021"
+      ],
+      "cvss": "",
+      "id": "e813ed6fb2332ad9245f",
+      "status": "REVIEW_REQUIRED",
+      "sources": [
+        "bandit:BANDIT-B301",
+        "cis-static:CIS-PY-003"
+      ],
+      "corroborated": true,
+      "snippet": {
+        "start": 1,
+        "lines": [
+          "import pickle",
+          "def decode(data):",
+          "    return pickle.loads(data)"
+        ]
+      },
+      "validation": {
+        "evidence_verified": true,
+        "checks": [
+          {
+            "check": "arquivo no escopo",
+            "ok": true
+          },
+          {
+            "check": "linha existente",
+            "ok": true
+          },
+          {
+            "check": "corroborado por múltiplas ferramentas",
+            "ok": true
+          }
+        ],
+        "notes": [],
+        "validator": "Evidence Validator (determinístico)",
+        "state_note": "Estado inicial \"Revisão necessária\": confirmação exige análise humana."
+      },
+      "fingerprint": "ec16c68bd160332f9712",
+      "risk_score": 10.0,
+      "priority": "P1"
+    },
+    {
+      "rule": "CIS-SEC-001",
+      "title": "Possível credencial embutida",
+      "severity": "HIGH",
+      "category": "Credenciais",
+      "file": "config.py",
+      "line": 1,
+      "cwe": "CWE-798",
+      "evidence": "Valor sensível omitido integralmente.",
+      "remediation": "Confirme a exposição; revogue e rotacione a credencial, use um gestor de segredos.",
+      "confidence": "MEDIUM",
+      "scanner": "cis-static",
+      "description": "Um valor com formato de credencial foi encontrado no código ou configuração versionada.",
+      "impact": "Acesso indevido a serviços ou dados protegidos pela credencial.",
+      "conditions": "O repositório ou artefato é acessível a terceiros (inclusive histórico Git).",
+      "cve": "",
+      "end_line": 1,
+      "agent": "Secrets Inspector",
+      "tests": "Varredura de segredos no pipeline (pre-commit) deve passar sem ocorrências.",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/798.html",
+        "OWASP A07:2021"
+      ],
+      "cvss": "",
+      "id": "ffbdbdec4f0d3e9ecf65",
+      "status": "REVIEW_REQUIRED",
+      "sources": [
+        "cis-static:CIS-SEC-001"
+      ],
+      "corroborated": false,
+      "snippet": {
+        "start": 1,
+        "lines": [
+          "[conteúdo sensível mascarado pelo CIS]"
+        ]
+      },
+      "validation": {
+        "evidence_verified": true,
+        "checks": [
+          {
+            "check": "arquivo no escopo",
+            "ok": true
+          },
+          {
+            "check": "linha existente",
+            "ok": true
+          }
+        ],
+        "notes": [],
+        "validator": "Evidence Validator (determinístico)",
+        "state_note": "Estado inicial \"Revisão necessária\": confirmação exige análise humana."
+      },
+      "fingerprint": "8a3d1fce3e52ed2eabdd",
+      "risk_score": 7.0,
+      "priority": "P2"
+    },
+    {
+      "rule": "BANDIT-B403",
+      "title": "Consider possible security implications associated with pickle module.",
+      "severity": "LOW",
+      "category": "Código",
+      "file": "app.py",
+      "line": 1,
+      "cwe": "CWE-502",
+      "evidence": "Teste Bandit B403 (blacklist).",
+      "remediation": "Revise o uso apontado e aplique a alternativa segura recomendada pela documentação do Bandit.",
+      "confidence": "HIGH",
+      "scanner": "bandit",
+      "description": "",
+      "impact": "",
+      "conditions": "",
+      "cve": "",
+      "end_line": 1,
+      "agent": "Static Code Inspector",
+      "tests": "",
+      "references": [
+        "https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b403-import-pickle"
+      ],
+      "cvss": "",
+      "id": "1e2575c3b6f38ddcca46",
+      "status": "REVIEW_REQUIRED",
+      "sources": [
+        "bandit:BANDIT-B403"
+      ],
+      "corroborated": false,
+      "snippet": {
+        "start": 1,
+        "lines": [
+          "import pickle",
+          "def decode(data):",
+          "    return pickle.loads(data)"
+        ]
+      },
+      "validation": {
+        "evidence_verified": true,
+        "checks": [
+          {
+            "check": "arquivo no escopo",
+            "ok": true
+          },
+          {
+            "check": "linha existente",
+            "ok": true
+          }
+        ],
+        "notes": [],
+        "validator": "Evidence Validator (determinístico)",
+        "state_note": "Estado inicial \"Revisão necessária\": confirmação exige análise humana."
+      },
+      "fingerprint": "1945adf80afa1fae0666",
+      "risk_score": 1.0,
+      "priority": "P3"
+    },
+    {
+      "rule": "BANDIT-B105",
+      "title": "Possible hardcoded password: '••••••••'",
+      "severity": "LOW",
+      "category": "Código",
+      "file": "config.py",
+      "line": 1,
+      "cwe": "CWE-259",
+      "evidence": "Teste Bandit B105 (hardcoded_password_string).",
+      "remediation": "Revise o uso apontado e aplique a alternativa segura recomendada pela documentação do Bandit.",
+      "confidence": "MEDIUM",
+      "scanner": "bandit",
+      "description": "",
+      "impact": "",
+      "conditions": "",
+      "cve": "",
+      "end_line": 1,
+      "agent": "Static Code Inspector",
+      "tests": "",
+      "references": [
+        "https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html"
+      ],
+      "cvss": "",
+      "id": "0d379ccac08c2fcc7e5b",
+      "status": "REVIEW_REQUIRED",
+      "sources": [
+        "bandit:BANDIT-B105"
+      ],
+      "corroborated": false,
+      "snippet": {
+        "start": 1,
+        "lines": [
+          "[conteúdo sensível mascarado pelo CIS]"
+        ]
+      },
+      "validation": {
+        "evidence_verified": true,
+        "checks": [
+          {
+            "check": "arquivo no escopo",
+            "ok": true
+          },
+          {
+            "check": "linha existente",
+            "ok": true
+          }
+        ],
+        "notes": [],
+        "validator": "Evidence Validator (determinístico)",
+        "state_note": "Estado inicial \"Revisão necessária\": confirmação exige análise humana."
+      },
+      "fingerprint": "e7cff91d8fa7e64aad45",
+      "risk_score": 0.7,
+      "priority": "P4"
+    }
+  ],
+  "counts": {
+    "CRITICAL": 0,
+    "HIGH": 2,
+    "MEDIUM": 0,
+    "LOW": 2,
+    "INFO": 0
+  },
+  "coverage": {
+    "discovered": 3,
+    "scanned": 3,
+    "lines": 5,
+    "snapshot_files": 0,
+    "neutralized_configs": 0
+  },
+  "skipped_files": [],
+  "languages": {
+    "Python": 2,
+    "JSON": 1
+  },
+  "manifests": [
+    "package.json"
+  ],
+  "inventory": {
+    "frameworks": [],
+    "iac": [],
+    "external_hosts": [],
+    "ai_providers": [],
+    "databases": []
+  },
+  "architecture": {
+    "components": [],
+    "edges": [],
+    "entry_points": [],
+    "trust_boundaries": [],
+    "modules": {
+      "count": 0,
+      "edges": [],
+      "top_coupled": [],
+      "cycles": [],
+      "group_cohesion": {},
+      "notes": "Coesão por grupo = proporção de imports internos ao diretório de primeiro nível. Imports dinâmicos e aliases de build não são resolvidos."
+    },
+    "debt": {
+      "todo": 0,
+      "large_files": [],
+      "long_functions": 0,
+      "bare_except": 0
+    }
+  },
+  "dependencies": {
+    "components": [],
+    "manifests": [
+      {
+        "file": "package.json",
+        "type": "package.json",
+        "components": 0
+      }
+    ],
+    "stats": {
+      "total": 0,
+      "direct": 0,
+      "transitive": 0,
+      "pinned": 0,
+      "unpinned": 0,
+      "with_license": 0,
+      "ecosystems": []
+    },
+    "vulnerabilities": [],
+    "osv": "not_run"
+  },
+  "tools": [
+    {
+      "tool": "semgrep",
+      "status": "unavailable",
+      "version": "",
+      "findings": 0,
+      "errors": [
+        "Ferramenta não instalada ou fora do PATH."
+      ],
+      "duration": 0.0,
+      "command": "",
+      "coverage": {}
+    },
+    {
+      "tool": "bandit",
+      "status": "completed",
+      "version": "1.9.4",
+      "findings": 3,
+      "errors": [],
+      "duration": 0.22,
+      "command": "bandit -r . -f json -q -x ./node_modules,./.venv,./venv,./tests --exit-zero",
+      "coverage": {
+        "loc": 4,
+        "errors": 0
+      }
+    },
+    {
+      "tool": "gitleaks",
+      "status": "unavailable",
+      "version": "",
+      "findings": 0,
+      "errors": [
+        "Ferramenta não instalada ou fora do PATH."
+      ],
+      "duration": 0.0,
+      "command": "",
+      "coverage": {}
+    },
+    {
+      "tool": "checkov",
+      "status": "unavailable",
+      "version": "",
+      "findings": 0,
+      "errors": [
+        "Ferramenta não instalada ou fora do PATH."
+      ],
+      "duration": 0.0,
+      "command": "",
+      "coverage": {}
+    }
+  ],
+  "agents": [
+    {
+      "name": "Orchestrator",
+      "status": "completed",
+      "scope": "Planejar a auditoria conforme o perfil, acionar agentes e scanners e consolidar a execução.",
+      "implementation": "deterministic",
+      "findings": 0,
+      "duration": 0.0
+    },
+    {
+      "name": "Static Code Inspector",
+      "status": "completed",
+      "scope": "Detectar padrões inseguros em código-fonte (injeção, execução dinâmica, desserialização, XSS).",
+      "implementation": "deterministic",
+      "findings": 3,
+      "duration": 0.0
+    },
+    {
+      "name": "Authentication Inspector",
+      "status": "completed",
+      "scope": "Identificar JWT sem verificação, hashing fraco de senhas, cookies inseguros e PRNG previsível.",
+      "implementation": "partial",
+      "findings": 0,
+      "duration": 0.0
+    },
+    {
+      "name": "Authorization Inspector",
+      "status": "completed",
+      "scope": "Inventariar rotas e apontar endpoints mutáveis sem controle de acesso visível.",
+      "implementation": "partial",
+      "findings": 0,
+      "duration": 0.0
+    },
+    {
+      "name": "API Security Inspector",
+      "status": "completed",
+      "scope": "Verificar CORS, debug, TLS, SSRF e exposição de serviços.",
+      "implementation": "partial",
+      "findings": 0,
+      "duration": 0.0
+    },
+    {
+      "name": "Database Inspector",
+      "status": "completed",
+      "scope": "Detectar SQL/NoSQL injection e construção dinâmica de consultas.",
+      "implementation": "partial",
+      "findings": 0,
+      "duration": 0.0
+    },
+    {
+      "name": "Dependency Inspector",
+      "status": "completed",
+      "scope": "Inventariar dependências, gerar SBOM e correlacionar vulnerabilidades conhecidas em fontes verificáveis.",
+      "implementation": "deterministic",
+      "findings": 0,
+      "duration": 0.0
+    },
+    {
+      "name": "Secrets Inspector",
+      "status": "completed",
+      "scope": "Identificar credenciais expostas sem nunca armazenar ou testar seus valores.",
+      "implementation": "deterministic",
+      "findings": 1,
+      "duration": 0.0
+    },
+    {
+      "name": "Infrastructure Inspector",
+      "status": "completed",
+      "scope": "Avaliar Dockerfiles, Compose, Kubernetes e Terraform.",
+      "implementation": "partial",
+      "findings": 0,
+      "duration": 0.0
+    },
+    {
+      "name": "Architecture Inspector",
+      "status": "completed",
+      "scope": "Mapear componentes, fronteiras de confiança, pontos de entrada e acoplamento.",
+      "implementation": "deterministic",
+      "findings": 0,
+      "duration": 0.0
+    },
+    {
+      "name": "Privacy Inspector",
+      "status": "completed",
+      "scope": "Identificar registro de dados pessoais/sensíveis e dados pessoais literais.",
+      "implementation": "partial",
+      "findings": 0,
+      "duration": 0.0
+    },
+    {
+      "name": "AI Security Inspector",
+      "status": "completed",
+      "scope": "Detectar prompt injection estrutural, ferramentas perigosas e execução de saídas de modelos.",
+      "implementation": "partial",
+      "findings": 0,
+      "duration": 0.0
+    },
+    {
+      "name": "Quality Inspector",
+      "status": "completed",
+      "scope": "Apontar exceções genéricas, funções extensas e pendências de segurança.",
+      "implementation": "deterministic",
+      "findings": 0,
+      "duration": 0.0
+    },
+    {
+      "name": "Evidence Validator",
+      "status": "completed",
+      "scope": "Verificar arquivo/linha, contexto, corroboração entre ferramentas e indícios de falso positivo.",
+      "implementation": "deterministic",
+      "findings": 0,
+      "duration": 0.0
+    },
+    {
+      "name": "Remediation Advisor",
+      "status": "completed",
+      "scope": "Priorizar correções e propor patches revisáveis com reinspeção.",
+      "implementation": "ai_optional",
+      "findings": 0,
+      "duration": 0.0
+    },
+    {
+      "name": "Report Generator",
+      "status": "completed",
+      "scope": "Gerar relatórios executivo, técnico, SARIF, CSV, SBOM e comparações.",
+      "implementation": "deterministic",
+      "findings": 0,
+      "duration": 0.0
+    }
+  ],
+  "recommendations": [
+    {
+      "rule": "CIS-PY-003",
+      "title": "Desserialização que exige revisão",
+      "severity": "HIGH",
+      "occurrences": 1,
+      "risk": 10.0,
+      "priority": "P1",
+      "files": [
+        "app.py"
+      ],
+      "remediation": "Não desserialize dados não confiáveis; use formato de dados seguro (JSON) com validação de esquema.",
+      "cwe": "CWE-502",
+      "patch_available": false,
+      "finding_ids": [
+        "e813ed6fb2332ad9245f"
+      ]
+    },
+    {
+      "rule": "CIS-SEC-001",
+      "title": "Possível credencial embutida",
+      "severity": "HIGH",
+      "occurrences": 1,
+      "risk": 7.0,
+      "priority": "P2",
+      "files": [
+        "config.py"
+      ],
+      "remediation": "Confirme a exposição; revogue e rotacione a credencial, use um gestor de segredos.",
+      "cwe": "CWE-798",
+      "patch_available": true,
+      "finding_ids": [
+        "ffbdbdec4f0d3e9ecf65"
+      ]
+    },
+    {
+      "rule": "BANDIT-B403",
+      "title": "Consider possible security implications associated with pickle module.",
+      "severity": "LOW",
+      "occurrences": 1,
+      "risk": 1.0,
+      "priority": "P3",
+      "files": [
+        "app.py"
+      ],
+      "remediation": "Revise o uso apontado e aplique a alternativa segura recomendada pela documentação do Bandit.",
+      "cwe": "CWE-502",
+      "patch_available": false,
+      "finding_ids": [
+        "1e2575c3b6f38ddcca46"
+      ]
+    },
+    {
+      "rule": "BANDIT-B105",
+      "title": "Possible hardcoded password: '••••••••'",
+      "severity": "LOW",
+      "occurrences": 1,
+      "risk": 0.7,
+      "priority": "P4",
+      "files": [
+        "config.py"
+      ],
+      "remediation": "Revise o uso apontado e aplique a alternativa segura recomendada pela documentação do Bandit.",
+      "cwe": "CWE-259",
+      "patch_available": false,
+      "finding_ids": [
+        "0d379ccac08c2fcc7e5b"
+      ]
+    }
+  ],
+  "score": {
+    "value": 73,
+    "grade": "C",
+    "penalty": 18.7,
+    "file_coverage": 1.0,
+    "method": "score = 100 × e^(−Σ(peso_gravidade × fator_confiança)/60); pesos C=25 H=10 M=4 L=1 I=0; confiança H=1,0 M=0,7 L=0,4; exclui falsos positivos e corrigidos.",
+    "disclaimer": "Indicador heurístico de priorização. Não é garantia nem certificação de segurança; depende da cobertura efetiva da análise."
+  },
+  "warnings": [
+    "Triagem estática; ausência de achados não comprova segurança."
+  ],
+  "gaps": [
+    "DAST e testes ativos não executados.",
+    "Histórico Git não analisado (somente snapshot).",
+    "Vulnerabilidades conhecidas (CVE) não consultadas nesta auditoria."
+  ],
+  "plan": {
+    "agents": [
+      "Orchestrator",
+      "Architecture Inspector",
+      "Evidence Validator",
+      "Remediation Advisor",
+      "Report Generator",
+      "Static Code Inspector",
+      "Authentication Inspector",
+      "Authorization Inspector",
+      "API Security Inspector",
+      "Database Inspector",
+      "Dependency Inspector",
+      "Secrets Inspector",
+      "Infrastructure Inspector",
+      "Privacy Inspector",
+      "AI Security Inspector",
+      "Quality Inspector"
+    ],
+    "scanners": [
+      "semgrep",
+      "bandit",
+      "gitleaks",
+      "checkov"
+    ],
+    "allow_network": false
+  },
+  "duration_seconds": 0.51
+}

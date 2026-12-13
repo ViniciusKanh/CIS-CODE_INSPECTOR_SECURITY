@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 72" role="img" aria-labelledby="t"><title id="t">CIS — Code Inspector Security</title>
+  <defs><linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="36" y1="32" x2="51" y2="32"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#A78BFA"/></linearGradient></defs>
+  <g transform="translate(4 4)">
+    <path d="M54.5 19 32 6 9.5 19v26L32 58l22.5-13" fill="none" stroke="#00E5A0" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="28" cy="32" r="8" fill="none" stroke="#38BDF8" stroke-width="3.5"/>
+    <path d="M36 32h15" stroke="url(#beam)" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="57" cy="32" r="3.6" fill="#A78BFA"/><circle cx="28" cy="32" r="2.4" fill="#00E5A0"/>
+  </g>
+  <text x="82" y="42" fill="#F1F5F9" font-family="'Space Grotesk','Segoe UI',Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="3">CIS</text>
+  <text x="84" y="60" fill="#94A3B8" font-family="'JetBrains Mono',Consolas,monospace" font-size="9.5" letter-spacing="2.4">CODE INSPECTOR SECURITY</text>
+  <rect x="158" y="17" width="3.5" height="26" rx="1" fill="#00E5A0" opacity=".9"/>
+</svg>

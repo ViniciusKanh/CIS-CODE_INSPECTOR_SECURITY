@@ -1,0 +1,46 @@
+# Regras locais do CIS para Semgrep. Nunca usar configurações fornecidas pelo repositório-alvo.
+rules:
+  - id: cis-python-dynamic-eval
+    languages: [python]
+    severity: WARNING
+    message: Revisar avaliação dinâmica de código e origem dos argumentos.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+    metadata: {cwe: "CWE-95", confidence: MEDIUM}
+  - id: cis-python-shell
+    languages: [python]
+    severity: WARNING
+    message: Revisar execução de comandos via shell.
+    pattern-either:
+      - pattern: os.system(...)
+      - pattern: subprocess.$F(..., shell=True, ...)
+    metadata: {cwe: "CWE-78", confidence: MEDIUM}
+  - id: cis-python-sql-fstring
+    languages: [python]
+    severity: ERROR
+    message: Consulta SQL construída com f-string; use parâmetros do driver.
+    pattern: $CUR.execute(f"...", ...)
+    metadata: {cwe: "CWE-89", confidence: MEDIUM}
+  - id: cis-python-tls-verify-false
+    languages: [python]
+    severity: ERROR
+    message: Verificação de certificado TLS desativada.
+    pattern: requests.$M(..., verify=False, ...)
+    metadata: {cwe: "CWE-295", confidence: HIGH}
+  - id: cis-python-yaml-load
+    languages: [python]
+    severity: ERROR
+    message: yaml.load sem SafeLoader permite construção de objetos arbitrários.
+    patterns:
+      - pattern: yaml.load(...)
+      - pattern-not: yaml.load(..., Loader=yaml.SafeLoader, ...)
+    metadata: {cwe: "CWE-502", confidence: MEDIUM}
+  - id: cis-js-eval
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Execução dinâmica de código JavaScript.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+    metadata: {cwe: "CWE-95", confidence: MEDIUM}
