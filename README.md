@@ -124,7 +124,7 @@ Use somente em código próprio ou com autorização. Serviço monousuário: man
 
 > Capturas e vídeo gerados automaticamente a cada push pela action `showcase.yml`.
 
-https://github.com/ViniciusKanh/CIS-CODE_INSPECTOR_SECURITY/raw/main/docs/media/walkthrough.mp4
+https://github.com/ViniciusKanh/CIS-CODE_INSPECTOR_SECURITY/raw/main/docs/media/walkthrough.webm
 
 <table>
 <tr>
