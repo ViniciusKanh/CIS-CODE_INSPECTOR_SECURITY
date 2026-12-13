@@ -13,6 +13,7 @@ from pathlib import Path, PurePosixPath
 
 from .config import MAX_FILE, MAX_FINDINGS
 from .masking import TOKEN_PATTERNS
+from . import taint as _taint
 from .models import Finding
 
 SKIP = {'.git', 'node_modules', '.venv', 'venv', '__pycache__', 'dist', 'build', 'vendor', '.next', '.tox', '.mypy_cache', 'coverage', 'target', '.idea', '.vscode'}
@@ -201,6 +202,9 @@ PY_RULES = {
                  remediation='Valide a URL contra allowlist de hosts/esquemas e bloqueie IPs internos (SSRF).', impact='Acesso a serviços internos/metadados de nuvem.', owasp='A10:2021'),
     'xml': Rule('CIS-PY-011', 'Parser XML sem proteção contra entidades externas', 'LOW', 'Código', 'CWE-611', AG['code'], None, confidence='LOW', evidence='Parser XML padrão em uso.',
                 remediation='Use defusedxml para conteúdo não confiável.', impact='XXE/billion laughs.', owasp='A05:2021'),
+    'path': Rule('CIS-PY-020', 'Acesso a arquivo com caminho do usuário', 'HIGH', 'Código', 'CWE-22', AG['code'], None, evidence='Caminho de arquivo derivado de entrada do usuário (fluxo de dados).',
+                 remediation='Valide contra allowlist, use os.path.basename/secure_filename e confine a um diretório base com os.path.realpath.', impact='Leitura/escrita de arquivos fora do escopo (path traversal).',
+                 conditions='Componente do caminho controlado pelo usuário.', tests='Teste com "../../etc/passwd" esperando rejeição.', owasp='A01:2021'),
     'bare': Rule('CIS-QUAL-002', 'Captura genérica de exceção', 'INFO', 'Qualidade', 'CWE-396', AG['quality'], None, confidence='HIGH', evidence='except sem tipo.',
                  remediation='Capture exceções específicas e registre falhas.', impact='Falhas de segurança silenciadas.'),
     'long': Rule('CIS-QUAL-003', 'Função extensa', 'INFO', 'Qualidade', 'CWE-1080', AG['quality'], None, confidence='HIGH', evidence='Função com mais de 80 linhas.',
@@ -226,14 +230,34 @@ def secret_lines(path, text):
     return lines
 
 
-def _python_findings(path, text, tree, routes):
+def _python_findings(path, text, tree, routes, flows=None):
+    flow_list = _taint.analyze(path, text, tree)
+    if flows is not None:
+        flows.extend(flow_list)
+    taint_by_line = {}
+    for fl in flow_list:
+        taint_by_line.setdefault(fl['sink_line'], fl)
+    taint_hit = set()
+
+    def enrich(finding):
+        fl = taint_by_line.get(finding.line)
+        if fl:
+            taint_hit.add(finding.line)
+            d = dict(rule=finding.rule, title=finding.title, severity='CRITICAL' if fl['severity'] == 'CRITICAL' else finding.severity,
+                     category=finding.category, file=path, line=finding.line, cwe=finding.cwe, confidence='HIGH', scanner='cis-static',
+                     evidence=f"Fluxo confirmado: {fl['source_kind']} (linha {fl['source_line']}) alcança este ponto sem sanitização.",
+                     remediation=finding.remediation, description=finding.description, impact=finding.impact, conditions=finding.conditions,
+                     agent=finding.agent, tests=finding.tests, references=finding.references, end_line=finding.end_line)
+            return Finding(**d)
+        return finding
+
     for node in ast.walk(tree):
         if isinstance(node, ast.ExceptHandler) and node.type is None:
-            yield _f(PY_RULES['bare'], path, node.lineno)
+            yield enrich(_f(PY_RULES['bare'], path, node.lineno))
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             end = getattr(node, 'end_lineno', node.lineno)
             if end - node.lineno > 80:
-                yield _f(PY_RULES['long'], path, node.lineno, evidence=f'Função "{node.name}" com {end - node.lineno} linhas.')
+                yield enrich(_f(PY_RULES['long'], path, node.lineno, evidence=f'Função "{node.name}" com {end - node.lineno} linhas.'))
             for deco in node.decorator_list:
                 call = deco if isinstance(deco, ast.Call) else None
                 name = ast.unparse(call.func if call else deco) if isinstance(call.func if call else deco, (ast.Name, ast.Attribute)) else ''
@@ -250,35 +274,42 @@ def _python_findings(path, text, tree, routes):
                 guarded = bool(AUTH_HINT.search(others) or AUTH_HINT.search(params) or AUTH_HINT.search(kw))
                 routes.append({'method': method, 'path': call.args[0].value, 'file': path, 'line': node.lineno, 'handler': node.name, 'auth_visible': guarded, 'framework': 'python'})
                 if not guarded and any(x in method for x in ('POST', 'PUT', 'PATCH', 'DELETE')):
-                    yield _f(ROUTE_RULE, path, node.lineno, evidence=f'{method} {call.args[0].value[:120]} → {node.name}()')
+                    yield enrich(_f(ROUTE_RULE, path, node.lineno, evidence=f'{method} {call.args[0].value[:120]} → {node.name}()'))
         if not isinstance(node, ast.Call):
             continue
         name = ast.unparse(node.func) if isinstance(node.func, (ast.Name, ast.Attribute)) else ''
         if name in {'eval', 'exec', 'builtins.eval', 'builtins.exec'}:
             literal = node.args and isinstance(node.args[0], ast.Constant)
-            yield _f(PY_RULES['eval'], path, node.lineno, confidence='LOW' if literal else 'MEDIUM')
+            yield enrich(_f(PY_RULES['eval'], path, node.lineno, confidence='LOW' if literal else 'MEDIUM'))
         if name in {'os.system', 'os.popen'} or (name.startswith('subprocess.') and any(k.arg == 'shell' and isinstance(k.value, ast.Constant) and k.value.value is True for k in node.keywords)):
-            yield _f(PY_RULES['shell'], path, node.lineno)
+            yield enrich(_f(PY_RULES['shell'], path, node.lineno))
         if name in {'pickle.load', 'pickle.loads', 'dill.load', 'dill.loads', 'cPickle.loads', 'marshal.loads', 'shelve.open', 'jsonpickle.decode'}:
-            yield _f(PY_RULES['pickle'], path, node.lineno)
+            yield enrich(_f(PY_RULES['pickle'], path, node.lineno))
         if name.endswith(('.execute', '.executemany', '.raw', '.executescript')) and node.args and (
                 isinstance(node.args[0], ast.JoinedStr) or isinstance(node.args[0], ast.BinOp) and isinstance(node.args[0].op, (ast.Add, ast.Mod))
                 or isinstance(node.args[0], ast.Call) and isinstance(node.args[0].func, ast.Attribute) and node.args[0].func.attr == 'format'):
             # Com parâmetros fornecidos, a interpolação costuma ser de identificadores: menor confiança.
             parametrized = len(node.args) > 1 or any(k.arg in {'params', 'parameters'} for k in node.keywords)
-            yield _f(PY_RULES['sql'], path, node.lineno, confidence='LOW' if parametrized else 'MEDIUM',
-                     evidence='Expressão dinâmica passada à API de consulta' + (' (parâmetros também fornecidos: verifique se só identificadores validados são interpolados).' if parametrized else '.'))
+            yield enrich(_f(PY_RULES['sql'], path, node.lineno, confidence='LOW' if parametrized else 'MEDIUM',
+                     evidence='Expressão dinâmica passada à API de consulta' + (' (parâmetros também fornecidos: verifique se só identificadores validados são interpolados).' if parametrized else '.')))
         if name in {'yaml.load', 'yaml.load_all'}:
             loader = next((ast.unparse(k.value) for k in node.keywords if k.arg == 'Loader'), '')
             if len(node.args) < 2 and 'Safe' not in loader:
-                yield _f(PY_RULES['yaml'], path, node.lineno)
+                yield enrich(_f(PY_RULES['yaml'], path, node.lineno))
         if name in HTTP_CALLS and node.args and not isinstance(node.args[0], ast.Constant):
-            yield _f(PY_RULES['ssrf'], path, node.lineno)
+            yield enrich(_f(PY_RULES['ssrf'], path, node.lineno))
         if name in XML_CALLS:
-            yield _f(PY_RULES['xml'], path, node.lineno)
+            yield enrich(_f(PY_RULES['xml'], path, node.lineno))
+    # Sinks confirmados por fluxo de dados que as regras por nó não cobrem (ex.: path traversal).
+    for line_no, fl in taint_by_line.items():
+        if line_no in taint_hit:
+            continue
+        if fl['sink'] == 'path':
+            yield _f(PY_RULES['path'], path, line_no, confidence='HIGH',
+                     evidence=f"Fluxo confirmado: {fl['source_kind']} (linha {fl['source_line']}) compõe o caminho do arquivo.")
 
 
-def findings_for(path: str, text: str, routes=None):
+def findings_for(path: str, text: str, routes=None, flows=None):
     """Gera achados para um arquivo. ``routes`` (lista) recebe o inventário de endpoints."""
     routes = routes if routes is not None else []
     p = PurePosixPath(path)
@@ -312,7 +343,7 @@ def findings_for(path: str, text: str, routes=None):
             tree = ast.parse(text)
         except (SyntaxError, ValueError, RecursionError, MemoryError):
             return
-        yield from _python_findings(path, text, tree, routes)
+        yield from _python_findings(path, text, tree, routes, flows)
 
 
 @dataclass
@@ -367,7 +398,7 @@ def iter_files(root: Path, stats: Counter, manifests: list, skipped: list | None
         yield SourceFile(path, text, file.stat().st_size, n, lang)
 
 
-def scan_files(files, stats: Counter, enabled_agents=None, routes=None):
+def scan_files(files, stats: Counter, enabled_agents=None, routes=None, flows=None):
     findings = []
     for sf in files:
         if sf.path.endswith('.py'):
@@ -376,7 +407,7 @@ def scan_files(files, stats: Counter, enabled_agents=None, routes=None):
             except (SyntaxError, ValueError, RecursionError, MemoryError):
                 stats['python_parse_failed'] += 1
         try:
-            for finding in findings_for(sf.path, sf.text, routes):
+            for finding in findings_for(sf.path, sf.text, routes, flows):
                 if enabled_agents is not None and finding.agent not in enabled_agents:
                     continue
                 if len(findings) >= MAX_FINDINGS:

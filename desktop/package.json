@@ -1,0 +1,66 @@
+{
+  "name": "cis-desktop",
+  "productName": "CIS — Code Inspector Security",
+  "version": "0.6.0",
+  "description": "Aplicativo desktop do CIS — auditoria defensiva de código, com backend local embutido.",
+  "author": "Vinicius (ViniciusKanh)",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "release": "electron-builder --publish always"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "build": {
+    "appId": "com.viniciuskanh.cis",
+    "productName": "CIS",
+    "artifactName": "CIS-Setup-${version}.${ext}",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend/dist/cis-backend",
+        "to": "backend/cis-backend"
+      },
+      {
+        "from": "../frontend/dist",
+        "to": "frontend/dist"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ViniciusKanh",
+        "repo": "CIS-CODE_INSPECTOR_SECURITY"
+      }
+    ]
+  }
+}

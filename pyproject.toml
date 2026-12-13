@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cis-code-inspector"
-version = "0.3.0"
+version = "0.6.0"
 description = "CIS — Code Inspector Security: plataforma local de auditoria defensiva de código-fonte."
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "Vinicius" }]
-dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1"]
+dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1", "cryptography>=42,<47"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "httpx>=0.27,<1"]

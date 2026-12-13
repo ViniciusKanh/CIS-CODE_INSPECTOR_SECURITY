@@ -8,7 +8,7 @@ import zipfile
 import pytest
 
 from cis import config, store
-from conftest import LOCAL, wait
+from conftest import LOCAL, wait, login
 
 APP = '''import requests
 import yaml
@@ -312,5 +312,6 @@ def test_process_worker(data_dir, monkeypatch):
     from cis.api import app
     monkeypatch.setattr(config, 'WORKER_MODE', 'process')
     with TestClient(app) as c:
+        login(c)
         a = upload(c, {'app.py': APP})
         assert a['status'] == 'completed' and a['result']['counts']['HIGH'] >= 2

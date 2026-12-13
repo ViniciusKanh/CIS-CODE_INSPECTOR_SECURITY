@@ -1,6 +1,18 @@
-# Validação das entregas 0.2.0 e 0.3.0
+# Validação das entregas 0.2.0, 0.3.0 e 0.4.0
 
 Ambiente de desenvolvimento: Linux, Python 3.13, Node 22, Chrome (Playwright) para verificação visual. Data: 13/12/2026.
+
+## 0.4.0 (13/12/2026) — diagnóstico profundo e IA de análise
+
+| Execução | Resultado |
+|---|---|
+| `pytest -q` sem scanners | **95 passaram, 3 ignorados** (~10 s) |
+| `pytest -q` com Semgrep, Bandit, Gitleaks, OSV-Scanner e pip-audit reais | **98 passaram** (~4 min 14 s) |
+| Computador do usuário (Python 3.10, sem scanners) | **95 passaram, 3 ignorados** (~60 s) |
+| `npm run build` (TypeScript strict) | Sem erros; `frontend/dist` sincronizado |
+| Verificação visual da tela Attack Paths (demo) | Renderiza 6 caminhos, 5 com fluxo confirmado; sem erros de console |
+
+Novos testes: rastreamento de dados (fontes, sinks, sanitizadores — `int()` remove o taint), construção de caminhos de ataque (classificação de exposição, encadeamento, atribuição da rota), path traversal derivado do fluxo (`CIS-PY-020`), intenção de ataque do Copilot e análise por IA (narrativa e triagem) com provedor simulado, confirmando que o prompt proíbe exploits e que o código não é enviado por padrão.
 
 ## 0.3.0 (13/12/2026)
 

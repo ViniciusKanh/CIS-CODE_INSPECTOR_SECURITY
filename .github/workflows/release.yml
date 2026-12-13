@@ -1,0 +1,61 @@
+name: Release EXE (Windows + auto-update)
+
+# A cada push na main, builda o backend (PyInstaller) e o app Electron, e publica
+# um instalador Windows no GitHub Releases. A versão vira 0.6.<run_number>, sempre
+# crescente, para que o electron-updater detecte e aplique a atualização.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/media/**'
+      - 'README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Definir versão (0.6.<run_number>)
+        shell: pwsh
+        run: echo "CIS_VERSION=0.6.${{ github.run_number }}" >> $env:GITHUB_ENV
+
+      - name: Build do backend (PyInstaller)
+        shell: pwsh
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r ../requirements.txt pyinstaller
+          pyinstaller cis-backend.spec --clean --noconfirm
+
+      - name: Build do frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Empacotar e publicar (Electron Builder)
+        shell: pwsh
+        working-directory: desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          npm version $env:CIS_VERSION --no-git-tag-version --allow-same-version
+          npm ci
+          npm run release

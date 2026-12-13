@@ -1,0 +1,54 @@
+name: Deploy Vercel (produção)
+
+# A cada push na main, publica o frontend + a API serverless na Vercel.
+# Alternativa mais simples: conectar o repositório à Vercel (deploy automático nativo) —
+# nesse caso esta workflow é opcional.
+# Secrets necessários: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/media/**'
+      - 'desktop/**'
+  workflow_dispatch:
+
+concurrency:
+  group: vercel-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar secrets da Vercel
+        id: guard
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "Secret VERCEL_TOKEN ausente — pulando deploy (use a integração nativa da Vercel, ou configure os secrets)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.guard.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.guard.outputs.ok == 'true'
+        with:
+          node-version: '20'
+      - name: Instalar Vercel CLI
+        if: steps.guard.outputs.ok == 'true'
+        run: npm i -g vercel@latest
+      - name: Puxar configuração
+        if: steps.guard.outputs.ok == 'true'
+        run: vercel pull --yes --environment=production --token=$VERCEL_TOKEN
+      - name: Build
+        if: steps.guard.outputs.ok == 'true'
+        run: vercel build --prod --token=$VERCEL_TOKEN
+      - name: Deploy
+        if: steps.guard.outputs.ok == 'true'
+        run: vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN

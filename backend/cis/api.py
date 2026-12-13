@@ -26,7 +26,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import ai, config, demo, reports, store
+from . import accounts, ai, config, demo, reports, store, vault
 from .agents import AGENTS, PROFILES, profile_plan
 from .architecture import symbols
 from .engine import STAGES
@@ -45,6 +45,27 @@ manager = JobManager()
 scheduler = None
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; "
        "connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
+COOKIE = 'cis_session'
+# Rotas da API acessíveis sem sessão.
+PUBLIC_API = {'/api/health', '/api/auth/login', '/api/auth/register', '/api/auth/me', '/api/auth/logout', '/api/webhooks/github', '/api/bootstrap'}
+
+
+def current_user(request: Request):
+    return getattr(request.state, 'user', None)
+
+
+def require_user(request: Request):
+    user = current_user(request)
+    if not user:
+        raise HTTPException(401, 'Autenticação necessária.')
+    return user
+
+
+def require_admin(request: Request):
+    user = require_user(request)
+    if user.get('role') != 'admin':
+        raise HTTPException(403, 'Acesso restrito ao administrador.')
+    return user
 
 
 def _enqueue_project(project, profile, trigger, ref=None):
@@ -64,6 +85,7 @@ def _enqueue_project(project, profile, trigger, ref=None):
 async def lifespan(app):
     global scheduler, manager
     store.init_all()
+    accounts.init()
     manager = JobManager()
     if config.EMBEDDED_WORKER:
         manager.start()  # com CIS_EMBEDDED_WORKER=0 a API só publica na fila; workers rodam em `python -m cis.worker`
@@ -113,6 +135,16 @@ async def protect(request: Request, call_next):
         origin = request.headers.get('origin')
         if origin and origin != f'{request.url.scheme}://{request.headers.get("host")}':
             return JSONResponse({'detail': 'Origem não autorizada.'}, status_code=403)
+    # Resolve a sessão (cookie) e aplica o gate de autenticação.
+    request.state.user = None
+    tok = request.cookies.get(COOKIE)
+    if tok:
+        try:
+            request.state.user = await run_in_threadpool(accounts.resolve_session, tok)
+        except Exception:  # noqa: BLE001 — banco de contas indisponível não deve derrubar a API
+            request.state.user = None
+    if config.REQUIRE_AUTH and path.startswith('/api/') and path not in PUBLIC_API and not request.state.user:
+        return JSONResponse({'detail': 'Autenticação necessária.'}, status_code=401)
     response = await call_next(request)
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['X-Frame-Options'] = 'DENY'
@@ -163,6 +195,226 @@ def _options(profile, agents, scanners, allow_network):
     plan = profile_plan(profile, agents, scanners)
     return {'profile': profile, 'agents': plan['detection_agents'] if agents else None, 'scanners': plan['scanners'] if scanners is not None else None,
             'allow_network': bool(allow_network)}
+
+
+# ------------------------------------------------------------------ autenticação e contas
+
+class LoginIn(BaseModel):
+    email: str = Field(max_length=200)
+    password: str = Field(max_length=200)
+
+
+class RegisterIn(BaseModel):
+    email: str = Field(max_length=200)
+    password: str = Field(min_length=8, max_length=200)
+    name: str = Field('', max_length=120)
+
+
+class ProfileIn(BaseModel):
+    name: Optional[str] = Field(None, max_length=120)
+    avatar: Optional[str] = Field(None, max_length=500)
+
+
+class PasswordIn(BaseModel):
+    current_password: str = Field('', max_length=200)
+    new_password: str = Field(min_length=8, max_length=200)
+
+
+def _set_session_cookie(response, token):
+    response.set_cookie(COOKIE, token, httponly=True, samesite='lax', secure=config.COOKIE_SECURE,
+                        max_age=accounts.SESSION_DAYS * 86400, path='/')
+
+
+@app.get('/api/bootstrap')
+def bootstrap(request: Request):
+    """Estado inicial para a tela de login/app: se há admin, se permite cadastro e o usuário atual."""
+    return {'users_exist': accounts.count_users() > 0, 'allow_register': config.ALLOW_SELF_REGISTER,
+            'require_auth': config.REQUIRE_AUTH, 'vault': vault.available(), 'version': config.VERSION,
+            'branding': accounts.get_config()['branding'], 'user': current_user(request)}
+
+
+@app.post('/api/auth/login')
+def login(body: LoginIn, request: Request):
+    token = accounts.authenticate(body.email, body.password, ip=(request.client.host if request.client else ''),
+                                  agent=request.headers.get('user-agent', ''))
+    if not token:
+        raise HTTPException(401, 'E-mail ou senha inválidos.')
+    user = accounts.resolve_session(token)
+    resp = JSONResponse({'user': user})
+    _set_session_cookie(resp, token)
+    return resp
+
+
+@app.post('/api/auth/register', status_code=201)
+def register(body: RegisterIn, request: Request):
+    if not config.ALLOW_SELF_REGISTER:
+        raise HTTPException(403, 'Cadastro público desativado. Peça a um administrador para criar sua conta.')
+    try:
+        # Primeiro usuário cadastrado vira admin se nenhum existir (instalação nova).
+        role = 'admin' if accounts.count_users() == 0 else 'user'
+        accounts.create_user(body.email, body.password, body.name, role)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    token = accounts.authenticate(body.email, body.password)
+    resp = JSONResponse({'user': accounts.resolve_session(token)}, status_code=201)
+    _set_session_cookie(resp, token)
+    return resp
+
+
+@app.post('/api/auth/logout')
+def logout(request: Request):
+    tok = request.cookies.get(COOKIE)
+    if tok:
+        accounts.revoke_session(tok)
+    resp = JSONResponse({'ok': True})
+    resp.delete_cookie(COOKIE, path='/')
+    return resp
+
+
+@app.get('/api/auth/me')
+def me(request: Request):
+    user = current_user(request)
+    if not user:
+        return {'user': None}
+    full = accounts.get_user(user['id'])
+    return {'user': full}
+
+
+@app.patch('/api/auth/me')
+def update_me(body: ProfileIn, request: Request):
+    user = require_user(request)
+    return accounts.update_user(user['id'], name=body.name, avatar=body.avatar)
+
+
+@app.post('/api/auth/password')
+def change_password(body: PasswordIn, request: Request):
+    user = require_user(request)
+    raw = accounts._raw_user(user['email'])
+    if not raw or not accounts.verify_password(body.current_password, raw['password']):
+        raise HTTPException(400, 'Senha atual incorreta.')
+    try:
+        accounts.set_password(user['id'], body.new_password)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    token = accounts.create_session(user['id'])
+    resp = JSONResponse({'ok': True})
+    _set_session_cookie(resp, token)
+    return resp
+
+
+# ------------------------------------------------------------------ administração
+
+class AdminUserIn(BaseModel):
+    email: str = Field(max_length=200)
+    password: str = Field(min_length=8, max_length=200)
+    name: str = Field('', max_length=120)
+    role: str = Field('user', pattern='^(admin|user)$')
+
+
+class AdminUserPatch(BaseModel):
+    name: Optional[str] = Field(None, max_length=120)
+    role: Optional[str] = Field(None, pattern='^(admin|user)$')
+    disabled: Optional[bool] = None
+
+
+class AdminKeyIn(BaseModel):
+    provider: str
+    key: str = Field(min_length=1, max_length=400)
+
+
+class TursoIn(BaseModel):
+    enabled: bool = False
+    database_url: str = Field('', max_length=300)
+    auth_token: str = Field('', max_length=2000)
+    sync: bool = False
+
+
+@app.get('/api/admin/users')
+def admin_users(request: Request):
+    require_admin(request)
+    return accounts.list_users()
+
+
+@app.post('/api/admin/users', status_code=201)
+def admin_create_user(body: AdminUserIn, request: Request):
+    require_admin(request)
+    try:
+        return accounts.create_user(body.email, body.password, body.name, body.role, must_change=True)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.patch('/api/admin/users/{uid}')
+def admin_patch_user(uid: str, body: AdminUserPatch, request: Request):
+    admin = require_admin(request)
+    if uid == admin['id'] and (body.role == 'user' or body.disabled):
+        raise HTTPException(400, 'Você não pode rebaixar ou desativar a própria conta de administrador.')
+    if not accounts.get_user(uid):
+        raise HTTPException(404, 'Usuário não encontrado.')
+    return accounts.update_user(uid, name=body.name, role=body.role, disabled=body.disabled)
+
+
+@app.delete('/api/admin/users/{uid}')
+def admin_delete_user(uid: str, request: Request):
+    admin = require_admin(request)
+    if uid == admin['id']:
+        raise HTTPException(400, 'Não é possível remover a própria conta.')
+    try:
+        if not accounts.delete_user(uid):
+            raise HTTPException(404, 'Usuário não encontrado.')
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {'deleted': True}
+
+
+@app.get('/api/admin/config')
+def admin_get_config(request: Request):
+    require_admin(request)
+    cfg = accounts.get_config()
+    providers = ai.provider_status()
+    return {'config': cfg, 'providers': providers, 'vault': {'available': vault.available(), 'source': vault.source_description()},
+            'turso_token_set': accounts.secret_present('turso_auth_token'),
+            'secrets': {p['id']: p['key_source'] for p in providers}}
+
+
+@app.put('/api/admin/config/{section}')
+def admin_set_config(section: str, values: dict, request: Request):
+    require_admin(request)
+    try:
+        return accounts.set_config(section, values)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.put('/api/admin/ai-key')
+def admin_set_ai_key(body: AdminKeyIn, request: Request):
+    admin = require_admin(request)
+    if body.provider not in ai.PROVIDERS:
+        raise HTTPException(400, 'Provedor inválido.')
+    try:
+        where = ai.set_key(body.provider, body.key)
+    except ai.AIError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {'stored': True, 'location': where}
+
+
+@app.delete('/api/admin/ai-key/{provider}')
+def admin_delete_ai_key(provider: str, request: Request):
+    require_admin(request)
+    ai.delete_key(provider)
+    return {'deleted': True}
+
+
+@app.put('/api/admin/turso')
+def admin_turso(body: TursoIn, request: Request):
+    admin = require_admin(request)
+    if body.auth_token:
+        if not vault.available():
+            raise HTTPException(400, 'Cofre indisponível para guardar o token (instale cryptography ou defina CIS_SECRET_KEY).')
+        accounts.set_secret('turso_auth_token', body.auth_token.strip(), by=admin['id'])
+    cfg = accounts.set_config('turso', {'enabled': body.enabled, 'database_url': body.database_url.strip(), 'sync': body.sync})
+    return {'config': cfg, 'token_set': accounts.secret_present('turso_auth_token'),
+            'note': 'Credenciais do Turso guardadas cifradas. A migração de dados para o Turso será feita em etapa posterior (ver docs/SCALING.md).'}
 
 
 # ------------------------------------------------------------------ sistema
@@ -740,9 +992,53 @@ def copilot(body: CopilotIn):
         raise HTTPException(400, str(exc)) from exc
 
 
+@app.get('/api/audits/{audit_id}/threat')
+def threat(audit_id: str):
+    """Modelo de ameaças e caminhos de ataque (determinístico, fundamentado em evidência)."""
+    row = _audit(audit_id, True)
+    tm = row['result'].get('threat_model') or {}
+    return {**tm, 'data_flows': row['result'].get('data_flows', []),
+            'entry_points': row['result'].get('architecture', {}).get('entry_points', [])}
+
+
+class AnalysisIn(BaseModel):
+    audit_id: str
+    kind: str = Field(pattern='^(narrative|triage)$')
+    include_code: bool = False
+    finding_ids: Optional[list[str]] = None
+
+
+@app.post('/api/ai/analysis')
+def ai_analysis(body: AnalysisIn):
+    """Análise assistida por IA: narrativa de caminhos de ataque ou triagem de falsos positivos.
+
+    Opt-in: usa o provedor configurado, recebe metadados (código mascarado só com permissão),
+    registra o uso de tokens e nunca altera o estado dos achados automaticamente.
+    """
+    row = _audit(body.audit_id, True)
+    settings = store.get_settings()
+    if settings['ai'].get('provider') not in ai.PROVIDERS:
+        raise HTTPException(400, 'Nenhum provedor de IA configurado (Settings › IA).')
+    try:
+        if body.kind == 'narrative':
+            return {'kind': 'narrative', **ai.attack_narrative(row, settings, body.include_code)}
+        return {'kind': 'triage', **ai.assess_findings(row, settings, body.finding_ids, body.include_code)}
+    except ai.AIError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
 @app.get('/api/ai/providers')
 def providers():
     return {'providers': ai.provider_status(), 'usage': store.ai_usage_summary(), 'settings': store.get_settings()['ai']}
+
+
+@app.get('/api/ai/models/{provider}')
+def ai_models(provider: str):
+    """Lista modelos de geração de texto do provedor (ao vivo com a chave; senão, catálogo curado)."""
+    try:
+        return ai.list_models(provider, store.get_settings())
+    except ai.AIError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 class KeyIn(BaseModel):
@@ -750,16 +1046,18 @@ class KeyIn(BaseModel):
 
 
 @app.put('/api/ai/keys/{provider}')
-def put_key(provider: str, body: KeyIn):
+def put_key(provider: str, body: KeyIn, request: Request):
+    require_admin(request)
     try:
-        ai.set_key(provider, body.key.strip())
+        where = ai.set_key(provider, body.key.strip())
     except ai.AIError as exc:
         raise HTTPException(400, str(exc)) from exc
-    return {'stored': True, 'location': 'cofre do sistema'}
+    return {'stored': True, 'location': where}
 
 
 @app.delete('/api/ai/keys/{provider}')
-def delete_key(provider: str):
+def delete_key(provider: str, request: Request):
+    require_admin(request)
     ai.delete_key(provider)
     return {'deleted': True}
 

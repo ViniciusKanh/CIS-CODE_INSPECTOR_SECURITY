@@ -1,0 +1,61 @@
+"""Fábrica de conexões de banco.
+
+Por padrão usa SQLite local (modo EXE/local e testes — caminho inalterado e testado).
+Quando ``TURSO_DATABASE_URL`` está definido e a biblioteca ``libsql_experimental`` está
+disponível (deploy na Vercel), abre uma réplica embarcada que sincroniza com o Turso.
+
+libSQL é um fork do SQLite, então o SQL e as migrações do CIS valem nos dois modos.
+Em serverless o disco é efêmero: a réplica local vive em /tmp e é ressincronizada do
+Turso a cada invocação; chame ``sync(conn)`` após escritas para empurrar ao Turso.
+"""
+from __future__ import annotations
+
+import os
+import sqlite3
+from pathlib import Path
+
+try:  # opcional — só necessário no modo Turso
+    import libsql_experimental as _libsql  # type: ignore
+except Exception:  # noqa: BLE001
+    _libsql = None
+
+
+def use_turso() -> bool:
+    return bool(os.environ.get('TURSO_DATABASE_URL'))
+
+
+def turso_ready() -> bool:
+    return use_turso() and _libsql is not None
+
+
+def _replica_path(path: Path) -> str:
+    # Em serverless, só /tmp é gravável; usa o nome do banco lá.
+    base = Path(os.environ.get('CIS_REPLICA_DIR', '/tmp/cis-replica'))
+    base.mkdir(parents=True, exist_ok=True)
+    return str(base / Path(path).name)
+
+
+def connect(path: Path, timeout: int = 30) -> sqlite3.Connection:
+    """Abre uma conexão para o caminho dado, no modo ativo (SQLite ou Turso)."""
+    if turso_ready():
+        conn = _libsql.connect(
+            _replica_path(path),
+            sync_url=os.environ['TURSO_DATABASE_URL'],
+            auth_token=os.environ.get('TURSO_AUTH_TOKEN', ''),
+        )
+        try:
+            conn.sync()  # traz o estado atual do Turso
+        except Exception:  # noqa: BLE001
+            pass
+        return conn  # type: ignore[return-value]
+    conn = sqlite3.connect(path, timeout=timeout)
+    return conn
+
+
+def finish(conn) -> None:
+    """Após commit, empurra as mudanças ao Turso (no-op no SQLite local)."""
+    if turso_ready():
+        try:
+            conn.sync()
+        except Exception:  # noqa: BLE001
+            pass

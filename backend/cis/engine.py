@@ -15,7 +15,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import config, architecture, dependencies, osv
+from . import config, architecture, dependencies, osv, threat
 from .agents import AGENTS, profile_plan
 from .masking import mask_lines
 from .models import SEVERITIES, severity_rank
@@ -250,11 +250,12 @@ def run_pipeline(root: Path, options: dict, ctx: Context | None = None, meta: di
     # 5. Análise estática
     stage('static')
     routes = []
+    flows = []
     t0 = time.monotonic()
     for a in plan['detection_agents']:
         if a != 'Dependency Inspector':
             agent_run(a, 'running', stage_name='static')
-    static = scan_files(files, stats, set(plan['detection_agents']), routes)
+    static = scan_files(files, stats, set(plan['detection_agents']), routes, flows)
     per_agent = Counter(f['agent'] for f in static)
     for a in plan['detection_agents']:
         if a != 'Dependency Inspector':
@@ -327,6 +328,16 @@ def run_pipeline(root: Path, options: dict, ctx: Context | None = None, meta: di
     stage('classify')
     findings = classify(findings)
 
+    # Fluxos de dados confirmados ligados aos achados correspondentes.
+    flow_at = {}
+    for fl in flows:
+        flow_at.setdefault((fl['file'], fl['sink_line']), fl)
+    for f in findings:
+        fl = flow_at.get((f['file'], f['line']))
+        if fl:
+            f['taint'] = {'source_kind': fl['source_kind'], 'source_line': fl['source_line'], 'sink': fl['sink'], 'variable': fl['variable']}
+    threat_model = threat.analyze(findings, arch, flows, routes)
+
     # 12. Recomendações
     stage('recommend')
     agent_run('Remediation Advisor', 'running', stage_name='recommend')
@@ -345,7 +356,7 @@ def run_pipeline(root: Path, options: dict, ctx: Context | None = None, meta: di
     if stats.get('python_parse_failed') or stats.get('analysis_error'):
         warnings.append('Parte da análise sintática não pôde ser concluída.')
     warnings.append('Triagem estática; ausência de achados não comprova segurança.')
-    gaps = ['DAST e testes ativos não executados.', 'Histórico Git não analisado (somente snapshot).']
+    gaps = ['DAST e testes ativos não executados (análise de ataque é apenas estática).', 'Histórico Git não analisado (somente snapshot).']
     if not executed_tools:
         gaps.append('Nenhum scanner externo executado; apenas regras determinísticas do CIS.')
     if deps.get('osv') != 'completed':
@@ -368,6 +379,7 @@ def run_pipeline(root: Path, options: dict, ctx: Context | None = None, meta: di
         'languages': dict(languages), 'manifests': manifests, 'inventory': arch['inventory'],
         'architecture': {k: arch[k] for k in ('components', 'edges', 'entry_points', 'trust_boundaries', 'modules', 'debt')},
         'dependencies': deps, 'tools': tool_results, 'agents': agents_out, 'recommendations': recs, 'score': score,
+        'threat_model': threat_model, 'data_flows': flows[:300],
         'warnings': warnings, 'gaps': gaps, 'plan': {'agents': plan['agents'], 'scanners': plan['scanners'], 'allow_network': allow_network},
         'duration_seconds': round(time.monotonic() - started, 2),
     }

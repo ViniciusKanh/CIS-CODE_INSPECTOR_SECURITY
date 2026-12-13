@@ -1,6 +1,6 @@
 # DEVELOPMENT_STATUS — CIS
 
-Atualizado em 13/12/2026 · versão 0.3.0
+Atualizado em 13/12/2026 · versão 0.5.0
 
 ## Diagnóstico inicial (0.1)
 
@@ -17,6 +17,24 @@ MVP local bem estruturado (~670 linhas): FastAPI + SQLite, frontend HTML estáti
 **Relatórios e automação:** 9 tipos × MD/HTML (PDF por impressão)/JSON/CSV/SARIF/CycloneDX · comparação entre auditorias · Security Gate configurável · webhooks GitHub com HMAC · agendamentos · CLI com `--gate`, `--sarif`, `--markdown`, `--profile`, `--repo/--ref` · Dockerfile e docker-compose endurecidos.
 
 **Frontend:** React 18 + Vite + TypeScript strict + Tailwind 4 + Lucide + Recharts + React Flow + Monaco (enxuto, local) · design system com tokens e logotipo original (horizontal, compacto, monocromático, favicon) · 18 telas conectadas à API real · modo demonstração sinalizado · UI 0.1 preservada em `/legacy`.
+
+## 0.5.0 — contas, cofre de segredos, Painel Admin e remodelação visual
+
+**Cofre de segredos (`cis/vault.py`):** cifragem Fernet (`cryptography`, agora dependência de núcleo). Chave-mestra via `CIS_SECRET_KEY` ou arquivo local `data/secret.key` (0600). **Corrige a chave do Gemini:** `ai.get_key/set_key/delete_key` passam a persistir a chave cifrada em banco — resolve o erro "Cofre do sistema indisponível (instale keyring)". Ordem: variável de ambiente → cofre cifrado → keyring (legado).
+
+**Contas e autenticação (`cis/accounts.py`, banco global `data/accounts.db`):** usuários com PBKDF2-HMAC-SHA256 (salt por usuário), sessões por cookie HttpOnly (token só em hash, 14 dias), segredos cifrados e configuração de apps (turso/github/ai/branding). Admin semeado `viniciussouza742@gmail.com` (senha trocável; `CIS_ADMIN_EMAIL`/`CIS_ADMIN_PASSWORD` sobrescrevem). Middleware exige login para `/api/*` (exceto health/auth/bootstrap/webhook), mantendo a proteção CSRF `X-CIS-Local`. Endpoints de auth (login/logout/register/me/senha) e admin (CRUD de usuários, config de IA/Turso/marca, chaves cifradas).
+
+**Frontend:** login (identidade SOC), menu de perfil no topo, Painel Admin (Usuários, Integrações de IA, Turso, Marca) e página de Perfil. Barra superior com busca global (Ctrl K) + sino + perfil; PageHeader virou banner com barra de acento verde em todas as telas (sem imagens de terceiros).
+
+**Turso:** credenciais guardadas cifradas; migração efetiva dos dados fica para etapa posterior na camada `store.py`.
+
+## 0.4.0 — diagnóstico profundo e IA de análise
+
+- **Rastreamento de dados (taint) — `taint.py`:** análise intraprocedural da AST Python (fonte→sanitizador→sink). Achados de injeção alcançados por fluxo confirmado sobem para confiança alta e ganham o campo `taint`; novos achados de path traversal (`CIS-PY-020`, CWE-22) derivam do fluxo. Falso-positivo cai quando há sanitização (`int()`, `shlex.quote`, `secure_filename`, …).
+- **Modelagem de ameaças e caminhos de ataque — `threat.py`:** encadeia rota → entrada não sanitizada → sink → ativo, com STRIDE, pré-condições, impacto, componentes e IDs de evidência. Classificação de exposição (crítico/alto/moderado/baixo). Determinístico, sem executar ataques.
+- **IA de análise — `ai.py`:** narrativa de ataque (red team analítico, sem exploits) e triagem assistida de falso-positivo (sugestão; estado continua humano), via `POST /api/ai/analysis`. Copilot ganhou a intenção "caminhos de ataque". Mesmas travas: metadados por padrão, código só com permissão, citações verificadas, limite de tokens.
+- **Interface:** nova tela **Attack Paths** (`/threat`) e relatório `kind=threat`. Endpoint `GET /api/audits/{id}/threat`.
+- **Limite mantido por princípio:** o CIS não realiza intrusão ativa nem DAST não autorizado; teste dinâmico exige ambiente e escopo autorizados por você.
 
 ## 0.3.0 — scanners e escalabilidade
 

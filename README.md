@@ -2,7 +2,7 @@
 
 [![CIS](https://github.com/ViniciusKanh/CIS-CODE_INSPECTOR_SECURITY/actions/workflows/tests.yml/badge.svg)](https://github.com/ViniciusKanh/CIS-CODE_INSPECTOR_SECURITY/actions/workflows/tests.yml)
 
-**Versão 0.3.0 · Plataforma de auditoria defensiva de código-fonte**
+**Versão 0.6.0 · Plataforma de auditoria defensiva de código-fonte**
 
 O CIS recebe um repositório (GitHub, GitLab.com, Bitbucket), um ZIP, um arquivo individual ou um diretório local autorizado, e produz uma auditoria rastreável: achados com arquivo/linha, CWE, evidência validada, confiança, estado de validação, recomendações, patches revisáveis, SBOM, SARIF e relatórios. Combina **regras determinísticas próprias**, **scanners especializados reais** (Semgrep, Bandit, Gitleaks, OSV, Trivy, Checkov, npm audit, pip-audit) e **IA opcional** apenas para explicação.
 
@@ -62,6 +62,7 @@ Detalhes e próximos passos (Turso/PostgreSQL, armazenamento de objetos, contain
 | Vulnerability Explorer / Investigation | Busca, facetas, agrupamento, paginação; investigação com Monaco somente leitura, validação, histórico de estados e patches |
 | Code Intelligence Explorer | Árvore, busca, símbolos, dependências entre módulos, marcadores por linha, comparação entre versões |
 | Attack Surface Map | Componentes, fronteiras de confiança, rotas e fluxos sensíveis — relações comprovadas vs. inferidas |
+| Attack Paths (Threat) | Modelagem de ameaças: caminhos de ataque fundamentados em fluxo de dados (taint), STRIDE, exposição e diagnóstico ofensivo por IA (opt-in) — sem executar ataques |
 | Dependency Intelligence | Inventário direto/transitivo, licenças, versões não fixadas, OSV (opt-in), SBOM CycloneDX |
 | Secrets Inspector | Credenciais sempre mascaradas, classificação e procedimento de rotação |
 | Architecture Intelligence | Grafo de módulos, acoplamento, coesão, ciclos, débitos técnicos |
@@ -112,8 +113,35 @@ cd frontend; npm ci; npm run build   # typecheck + build
 
 ## Documentação
 
-[Arquitetura](docs/ARCHITECTURE.md) · [Escalabilidade](docs/SCALING.md) · [Contribuição](CONTRIBUTING.md) · [Política de segurança](.github/SECURITY.md) · [Segurança do CIS](docs/SECURITY.md) · [API](docs/API.md) · [Integrações](docs/INTEGRATIONS.md) · [Metodologia do indicador](docs/SECURITY_SCORE.md) · [Design system](docs/DESIGN_SYSTEM.md) · [Roadmap](docs/ROADMAP.md) · [Validação](docs/VALIDATION.md) · [Status do desenvolvimento](DEVELOPMENT_STATUS.md) · [Instruções para agentes](AGENTS.md)
+[Arquitetura](docs/ARCHITECTURE.md) · [Modelagem de ameaças](docs/THREAT_MODELING.md) · [Escalabilidade](docs/SCALING.md) · [Contribuição](CONTRIBUTING.md) · [Política de segurança](.github/SECURITY.md) · [Segurança do CIS](docs/SECURITY.md) · [API](docs/API.md) · [Integrações](docs/INTEGRATIONS.md) · [Metodologia do indicador](docs/SECURITY_SCORE.md) · [Design system](docs/DESIGN_SYSTEM.md) · [Roadmap](docs/ROADMAP.md) · [Validação](docs/VALIDATION.md) · [Status do desenvolvimento](DEVELOPMENT_STATUS.md) · [Instruções para agentes](AGENTS.md)
 
 ## Avisos
 
 Use somente em código próprio ou com autorização. Serviço monousuário: mantenha em 127.0.0.1 (sem autenticação/RBAC nesta versão). Gravidade de regras próprias é heurística; CVSS só é exibido quando vem de fonte verificável. Falsos positivos e negativos são esperados; todo achado inicia como *Revisão necessária*.
+
+<!-- CIS:SHOWCASE:START -->
+## 📸 O CIS em uso
+
+> Capturas e vídeo gerados automaticamente a cada push pela action `showcase.yml`.
+
+https://github.com/ViniciusKanh/CIS-CODE_INSPECTOR_SECURITY/raw/main/docs/media/walkthrough.mp4
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/command-center.png" alt="Command Center — postura de segurança consolidada"><br><sub>Command Center — postura de segurança consolidada</sub></td>
+<td width="50%"><img src="docs/media/project-registry.png" alt="Project Registry — projetos auditados"><br><sub>Project Registry — projetos auditados</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/media/new-scan.png" alt="New Security Scan — assistente de auditoria"><br><sub>New Security Scan — assistente de auditoria</sub></td>
+<td width="50%"><img src="docs/media/agent-operations.png" alt="Agent Operations — orquestração dos agentes"><br><sub>Agent Operations — orquestração dos agentes</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/media/vulnerabilities.png" alt="Vulnerability Explorer — achados classificados"><br><sub>Vulnerability Explorer — achados classificados</sub></td>
+<td width="50%"><img src="docs/media/attack-paths.png" alt="Attack Paths — caminhos de ataque por evidências"><br><sub>Attack Paths — caminhos de ataque por evidências</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/media/settings.png" alt="Configurações — provedores de IA e modelos"><br><sub>Configurações — provedores de IA e modelos</sub></td>
+<td width="50%"><img src="docs/media/admin.png" alt="Painel Admin — contas, IA, Turso e marca"><br><sub>Painel Admin — contas, IA, Turso e marca</sub></td>
+</tr>
+</table>
+<!-- CIS:SHOWCASE:END -->

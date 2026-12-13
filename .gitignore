@@ -13,3 +13,13 @@ frontend/tsconfig.tsbuildinfo
 tools/bin/
 Claude outputs/
 _github_novo/
+
+# Desktop (Electron) e build do EXE
+desktop/node_modules/
+desktop/release/
+backend/build/
+backend/dist/
+backend/*.manifest
+
+# Vercel
+.vercel/

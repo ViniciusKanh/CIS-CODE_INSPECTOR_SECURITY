@@ -26,26 +26,45 @@ export function Panel({ title, eyebrow, actions, children, className, pad = true
 
 export function PageHeader({ eyebrow, title, subtitle, actions }: { eyebrow: string; title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <div className="eyebrow mb-2">{eyebrow}</div>
-        <h1 className="font-display text-[28px] leading-tight font-bold tracking-tight">{title}<span className="text-cyber">.</span></h1>
-        {subtitle && <p className="mt-1 max-w-3xl text-sm text-muted">{subtitle}</p>}
+    <div className="relative mb-6 overflow-hidden rounded-2xl" style={{ background: 'linear-gradient(120deg, #0B1322 0%, #0E1A2C 48%, #091525 100%)' }}>
+      {/* banner SOC on-brand (sem imagens de terceiros): brilho, malha e radar em SVG */}
+      <div className="pointer-events-none absolute inset-0" style={{
+        background: 'radial-gradient(680px 240px at 88% -30%, rgba(16,185,129,.20), transparent 60%), radial-gradient(560px 220px at 102% 130%, rgba(14,165,233,.14), transparent 60%)',
+      }} />
+      <div className="pointer-events-none absolute inset-0 opacity-[.35]" style={{
+        backgroundImage: 'linear-gradient(rgba(148,163,184,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.14) 1px, transparent 1px)',
+        backgroundSize: '40px 40px', maskImage: 'linear-gradient(90deg, transparent, black 45%, black)',
+      }} />
+      <svg className="pointer-events-none absolute top-1/2 right-6 hidden h-[220px] -translate-y-1/2 opacity-60 md:block" viewBox="0 0 220 220" fill="none" aria-hidden="true">
+        <circle cx="150" cy="110" r="90" stroke="#10B981" strokeOpacity=".18" />
+        <circle cx="150" cy="110" r="62" stroke="#10B981" strokeOpacity=".22" />
+        <circle cx="150" cy="110" r="34" stroke="#38BDF8" strokeOpacity=".25" />
+        <circle cx="150" cy="110" r="3.5" fill="#10B981" />
+        <circle cx="206" cy="78" r="2.5" fill="#38BDF8" /><circle cx="96" cy="150" r="2.5" fill="#10B981" /><circle cx="186" cy="150" r="2" fill="#A78BFA" />
+        <path d="M150 110 L206 78 M150 110 L96 150 M150 110 L186 150" stroke="#2A3A54" strokeWidth="1" />
+      </svg>
+      <div className="absolute top-0 left-0 h-full w-1.5 bg-cyber" />
+      <div className="relative flex flex-wrap items-end justify-between gap-4 px-7 py-6 pl-8">
+        <div>
+          <div className="mono mb-2 text-[10.5px] font-semibold tracking-[.18em] text-cyber uppercase">{eyebrow}</div>
+          <h1 className="font-display text-[28px] leading-tight font-bold tracking-tight text-white">{title}<span className="text-cyber">.</span></h1>
+          {subtitle && <p className="mt-1.5 max-w-3xl text-sm text-[#AEB9CC]">{subtitle}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   )
 }
 
-type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger' | 'subtle'; icon?: ReactNode; loading?: boolean; size?: 'sm' | 'md' }
+type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger' | 'subtle'; icon?: ReactNode; loading?: boolean; size?: 'sm' | 'md' | 'lg' }
 export function Button({ variant = 'ghost', icon, loading, size = 'md', className, children, disabled, ...rest }: BtnProps) {
   const base = 'inline-flex items-center justify-center gap-2 rounded-[10px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45'
-  const sizes = size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2 text-[13px]'
+  const sizes = size === 'sm' ? 'px-2.5 py-1.5 text-xs' : size === 'lg' ? 'px-4 py-2.5 text-sm' : 'px-3.5 py-2 text-[13px]'
   const variants = {
-    primary: 'bg-cyber text-ink-950 hover:bg-[#33ebb3] shadow-[0_0_24px_-6px_rgba(0,229,160,.6)]',
-    ghost: 'border border-line bg-ink-900/60 text-fg hover:border-line-strong hover:bg-ink-800',
+    primary: 'bg-cyber text-white hover:bg-[#0ea371] shadow-[0_1px_2px_rgba(16,185,129,.35)]',
+    ghost: 'border border-line bg-white text-fg hover:border-line-strong hover:bg-ink-800',
     subtle: 'text-muted hover:bg-ink-800 hover:text-fg',
-    danger: 'border border-crit/40 bg-crit/10 text-[#fca5a5] hover:bg-crit/20',
+    danger: 'border border-crit/40 bg-crit/10 text-[#dc2626] hover:bg-crit/15',
   }
   return (
     <button className={cx(base, sizes, variants[variant], className)} disabled={disabled || loading} {...rest}>

@@ -17,7 +17,7 @@ from .models import SEVERITIES, STATE_LABELS, OPEN_STATES
 KINDS = {
     'executive': 'Relatório executivo', 'technical': 'Relatório técnico', 'full': 'Auditoria completa', 'critical': 'Vulnerabilidades críticas e altas',
     'dependencies': 'Dependências e cadeia de suprimentos', 'architecture': 'Arquitetura e superfície de ataque', 'remediation': 'Plano de correção',
-    'comparison': 'Comparação entre versões', 'predeploy': 'Avaliação pré-deploy',
+    'comparison': 'Comparação entre versões', 'predeploy': 'Avaliação pré-deploy', 'threat': 'Modelagem de ameaças e caminhos de ataque',
 }
 FORMATS = {'json': 'application/json', 'md': 'text/markdown; charset=utf-8', 'html': 'text/html; charset=utf-8', 'csv': 'text/csv; charset=utf-8',
            'sarif': 'application/sarif+json', 'sbom': 'application/vnd.cyclonedx+json'}
@@ -43,6 +43,10 @@ def compare(base, head):
 
 def _select(audit, kind):
     f = audit['result']['findings']
+    if kind == 'threat':
+        tm = audit['result'].get('threat_model') or {}
+        ids = {fid for p in tm.get('attack_paths', []) for fid in p.get('finding_ids', [])}
+        return [x for x in f if x['id'] in ids]
     if kind == 'critical':
         return [x for x in f if x['severity'] in ('CRITICAL', 'HIGH')]
     if kind == 'dependencies':
@@ -65,6 +69,7 @@ def build(audit, kind='technical', settings=None, comparison=None):
         'tools': res.get('tools', []), 'agents': res.get('agents', []), 'gate': gate, 'recommendations': res.get('recommendations', []),
         'findings': _select(audit, kind), 'dependencies': res.get('dependencies') if kind in ('dependencies', 'full', 'technical') else None,
         'architecture': res.get('architecture') if kind in ('architecture', 'full') else None, 'comparison': comparison,
+        'threat': res.get('threat_model') if kind in ('threat', 'full', 'executive', 'predeploy') else None,
         'disclaimer': 'Este relatório reflete a cobertura efetiva desta análise estática. Não constitui certificação de segurança; ausência de achados não comprova segurança.',
     }
 
@@ -106,6 +111,22 @@ def to_markdown(r):
         out += ['## Dependências', '', f'{d["stats"].get("total", 0)} componentes; consulta de vulnerabilidades: {d.get("osv")}.', '', '| Pacote | Versão | Ecossistema | Direta | Manifesto |', '|---|---|---|---|---|']
         out += [f'| {x["name"]} | {x["version"] or "—"} | {x["ecosystem"]} | {"sim" if x["direct"] else "não"} | {x["manifest"]} |' for x in d['components'][:500]]
         out.append('')
+    if r.get('threat'):
+        tm = r['threat']; sm = tm.get('summary', {})
+        out += ['## Caminhos de ataque (análise estática)', '', f"> {tm.get('disclaimer', '')}", '',
+                f"Exposição: **{sm.get('risk_rating', '—')}** · {sm.get('attack_paths', 0)} caminho(s), {sm.get('confirmed_exploitable', 0)} com fluxo confirmado, {sm.get('unauthenticated_paths', 0)} sem autenticação.", '']
+        exp = tm.get('exposure', {})
+        out += [f"Pontos de entrada: {exp.get('entry_points', 0)} ({exp.get('unauthenticated_entry_points', 0)} sem autenticação) · fluxos de dados confirmados: {exp.get('confirmed_dataflows', 0)} · segredos: {exp.get('secrets', 0)}.", '']
+        for i, p in enumerate(tm.get('attack_paths', [])[:25], 1):
+            out += [f"### {i}. [{p['severity']}] {p['title']}" + (' — sem autenticação' if p.get('unauthenticated') else ''), '',
+                    f"- Entrada: {p['entry']} · STRIDE: {p.get('stride')} · explorabilidade: {p.get('exploitability')}",
+                    f"- Impacto: {p.get('impact')}", '- Encadeamento:']
+            out += [f"  {j}. {st['stage']}: {st['detail']}" for j, st in enumerate(p['steps'], 1)]
+            if p.get('preconditions'):
+                out.append('- Pré-condições: ' + '; '.join(p['preconditions']))
+            if p.get('components'):
+                out.append('- Componentes afetados: ' + ', '.join(p['components']))
+            out.append('')
     if r.get('architecture'):
         ar = r['architecture']
         out += ['## Arquitetura', '', '| Componente | Tipo | Fronteira | Evidência |', '|---|---|---|---|']

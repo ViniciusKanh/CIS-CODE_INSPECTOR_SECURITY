@@ -4,7 +4,7 @@ import threading
 import zipfile
 
 from cis import config, jobs, store
-from conftest import LOCAL, wait
+from conftest import LOCAL, wait, login
 
 
 def _zip():
@@ -24,8 +24,10 @@ def _post(client):
 def test_api_without_embedded_worker_only_enqueues_and_worker_executes(data_dir, monkeypatch):
     from fastapi.testclient import TestClient
     from cis.api import app
+    from conftest import login
     monkeypatch.setattr(config, 'EMBEDDED_WORKER', False)
     with TestClient(app) as c:
+        login(c)
         aid = _post(c)
         assert c.get(f'/api/audits/{aid}').json()['status'] == 'queued'
         assert c.get('/api/health').json()['queue']['queued'] == 1
@@ -84,6 +86,7 @@ def test_cancel_queued_and_queue_limit(data_dir, monkeypatch):
     monkeypatch.setattr(config, 'EMBEDDED_WORKER', False)
     monkeypatch.setattr(config, 'MAX_QUEUE', 2)
     with TestClient(app) as c:
+        from conftest import login as _login; _login(c)
         a1, a2 = _post(c), _post(c)
         h = {**LOCAL, 'X-CIS-Authorized': '1', 'Content-Type': 'application/zip'}
         assert c.post('/api/audits/zip', headers=h, content=_zip()).status_code == 429

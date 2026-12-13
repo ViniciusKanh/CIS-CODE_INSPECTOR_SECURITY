@@ -7,7 +7,7 @@ importação), pois testes e workers isolados redefinem o diretório de dados.
 from pathlib import Path
 import os
 
-VERSION = '0.3.0'
+VERSION = '0.6.0'
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -26,7 +26,7 @@ def _bool(name: str, default: bool) -> bool:
 
 
 DATA = Path(os.environ.get('CIS_DATA_DIR', str(ROOT / 'data'))).resolve()
-FRONTEND_DIST = ROOT / 'frontend' / 'dist'
+FRONTEND_DIST = Path(os.environ.get('CIS_FRONTEND_DIST', str(ROOT / 'frontend' / 'dist'))).resolve()
 LEGACY_FRONTEND = ROOT / 'frontend-legacy'
 RULES_DIR = ROOT / 'rules'
 # Binários de scanners provisionados por scripts/install_tools.py (somente leitura para o worker).
@@ -63,3 +63,9 @@ LOCAL_ROOTS = [Path(p).resolve() for p in os.environ.get('CIS_LOCAL_ROOTS', '').
 GITHUB_WEBHOOK_SECRET = os.environ.get('CIS_GITHUB_WEBHOOK_SECRET', '')
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get('CIS_ALLOWED_HOSTS', 'localhost,127.0.0.1,testserver').split(',') if h.strip()]
+
+# Autenticação e contas.
+REQUIRE_AUTH = _bool('CIS_REQUIRE_AUTH', True)           # exige login para a API (exceto rotas públicas)
+ALLOW_SELF_REGISTER = _bool('CIS_ALLOW_SELF_REGISTER', True)  # permite criar conta na tela de login
+COOKIE_SECURE = _bool('CIS_COOKIE_SECURE', False)        # True em produção (HTTPS)
+SECRET_KEY = os.environ.get('CIS_SECRET_KEY', '')        # chave-mestra do cofre (obrigatória na Vercel)

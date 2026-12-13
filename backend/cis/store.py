@@ -17,6 +17,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from . import config
+from . import db as _db
 from .models import VALIDATION_STATES, NOTE_REQUIRED, SEVERITIES, OPEN_STATES
 
 WORKSPACES = ('real', 'demo')
@@ -43,10 +44,13 @@ def db_path(ws: str | None = None) -> Path:
 
 def connect(ws: str | None = None) -> sqlite3.Connection:
     data_dir().mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(db_path(ws), timeout=30)
-    db.row_factory = sqlite3.Row
-    db.execute('PRAGMA foreign_keys = ON')
-    db.execute('PRAGMA busy_timeout = 30000')
+    db = _db.connect(db_path(ws))
+    try:
+        db.row_factory = sqlite3.Row
+        db.execute('PRAGMA foreign_keys = ON')
+        db.execute('PRAGMA busy_timeout = 30000')
+    except Exception:  # noqa: BLE001 — libSQL/Turso pode não suportar todos os PRAGMAs
+        pass
     return db
 
 
@@ -373,6 +377,8 @@ def _upgrade_result(result):
                                        'modules': {'count': 0, 'edges': [], 'top_coupled': [], 'cycles': [], 'group_cohesion': {}, 'notes': ''},
                                        'debt': {'todo': 0, 'large_files': [], 'long_functions': 0, 'bare_except': 0}})
     result.setdefault('dependencies', {'components': [], 'manifests': [], 'stats': {}, 'vulnerabilities': [], 'osv': 'not_run'})
+    result.setdefault('data_flows', [])
+    result.setdefault('threat_model', {'summary': {'risk_rating': 'não avaliado', 'attack_paths': 0, 'critical_paths': 0, 'unauthenticated_paths': 0, 'confirmed_exploitable': 0}, 'exposure': {}, 'attack_paths': [], 'stride': {}, 'disclaimer': 'Auditoria da versão 0.1/0.2: sem modelagem de ameaças.'})
     result.setdefault('inventory', {'frameworks': [], 'iac': [], 'external_hosts': [], 'ai_providers': [], 'databases': []})
     for key in ('tools', 'recommendations', 'skipped_files'):
         result.setdefault(key, [])

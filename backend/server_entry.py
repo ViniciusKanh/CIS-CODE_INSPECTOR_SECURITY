@@ -1,0 +1,29 @@
+"""Ponto de entrada do backend para empacotamento (PyInstaller) e execução embutida.
+
+Lê a porta de CIS_PORT (padrão 8765) e inicia o uvicorn servindo cis.api:app.
+O app desktop (Electron) define CIS_DATA_DIR, CIS_FRONTEND_DIST, CIS_PORT e afins
+antes de iniciar este processo.
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+
+def main() -> int:
+    # Quando empacotado com PyInstaller, garante que o pacote 'cis' seja importável.
+    if getattr(sys, 'frozen', False):
+        base = getattr(sys, '_MEIPASS', os.path.dirname(sys.executable))
+        if base not in sys.path:
+            sys.path.insert(0, base)
+
+    import uvicorn
+
+    port = int(os.environ.get('CIS_PORT', '8765'))
+    host = os.environ.get('CIS_HOST', '127.0.0.1')
+    uvicorn.run('cis.api:app', host=host, port=port, log_level='warning')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

@@ -3,6 +3,7 @@ import { Database, Download, KeyRound, Palette, Plug, Scale, ShieldCheck, Slider
 import { api, download } from '../lib/api'
 import { useApi } from '../lib/hooks'
 import { Button, ErrorBox, Field, KV, Loading, Notice, PageHeader, Panel, SeverityBadge, StatusDot, Tabs, Toggle } from '../components/ui'
+import { ModelSelect } from '../components/ModelSelect'
 
 type Tab = 'ai' | 'scanners' | 'limits' | 'privacy' | 'ui' | 'data' | 'diag' | 'method'
 
@@ -24,7 +25,7 @@ export default function SettingsPage() {
   }
   const upd = (section: string, k: string, v: any) => setS((x: any) => ({ ...x, [section]: { ...x[section], [k]: v } }))
   const test = async () => { setMsg({}); try { const r = await api('/ai/test', { method: 'POST' }); setMsg({ ok: `Conexão OK (${r.usage.provider}/${r.usage.model}): "${r.reply}"` }) } catch (e: any) { setMsg({ err: e.message }) } }
-  const storeKey = async () => { setMsg({}); try { await api(`/ai/keys/${key.provider}`, { method: 'PUT', json: { key: key.key } }); setKey({ ...key, key: '' }); setMsg({ ok: 'Chave armazenada no cofre do sistema.' }); reload(true) } catch (e: any) { setMsg({ err: e.message }) } }
+  const storeKey = async () => { setMsg({}); try { await api(`/ai/keys/${key.provider}`, { method: 'PUT', json: { key: key.key } }); setKey({ ...key, key: '' }); setMsg({ ok: 'Chave guardada cifrada no cofre.' }); reload(true) } catch (e: any) { setMsg({ err: e.message }) } }
   const purge = async () => { setMsg({}); try { const r = await api('/data/purge', { method: 'POST', json: { confirm } }); setConfirm(''); setMsg({ ok: `${r.deleted} auditoria(s) excluída(s).` }) } catch (e: any) { setMsg({ err: e.message }) } }
 
   return (
@@ -43,7 +44,7 @@ export default function SettingsPage() {
           <div className="space-y-3">
             <Field label="Provedor"><select className="input" value={s.ai.provider} onChange={(e) => upd('ai', 'provider', e.target.value)}><option value="none">Nenhum (somente determinístico)</option>
               {data.providers.map((p: any) => <option key={p.id} value={p.id}>{p.label}{p.remote ? ' — remoto' : ' — local'}</option>)}</select></Field>
-            <Field label="Modelo" hint="Vazio = modelo padrão do provedor."><input className="input mono" value={s.ai.model} onChange={(e) => upd('ai', 'model', e.target.value)} /></Field>
+            <Field label="Modelo" hint="Traz os modelos ativos da sua conta, agrupados por potência."><ModelSelect provider={s.ai.provider} value={s.ai.model} onChange={(v) => upd('ai', 'model', v)} /></Field>
             <Field label="URL do Ollama" hint="Restrita a localhost/127.0.0.1 (proteção SSRF)."><input className="input mono" value={s.ai.ollama_url} onChange={(e) => upd('ai', 'ollama_url', e.target.value)} /></Field>
             <div className="flex justify-end gap-2"><Button onClick={test}>Testar conexão</Button><Button variant="primary" onClick={() => save('ai')}>Salvar</Button></div>
           </div>
@@ -57,7 +58,7 @@ export default function SettingsPage() {
             <input type="password" autoComplete="off" className="input mono" placeholder="cole a chave" value={key.key} onChange={(e) => setKey({ ...key, key: e.target.value })} />
             <Button onClick={storeKey} disabled={key.key.length < 8}>Armazenar</Button>
           </div>
-          <p className="mt-2 text-[11px] text-dim">Chaves nunca são gravadas no banco nem exibidas. Armazenamento via cofre do sistema operacional (pacote "keyring"{data.providers[0]?.keyring_available ? ' disponível' : ' não instalado'}) ou variáveis de ambiente.</p>
+          <p className="mt-2 text-[11px] text-dim">Chaves nunca são exibidas e são guardadas cifradas (cofre{data.providers[0]?.vault ? ' ativo' : ' indisponível'}) ou lidas de variáveis de ambiente. A configuração completa fica no Painel Admin.</p>
         </Panel>
       </div>}
 

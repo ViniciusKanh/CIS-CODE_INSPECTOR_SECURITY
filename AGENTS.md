@@ -12,7 +12,7 @@ Você atua como engenheiro de software sênior e especialista em AppSec no CIS �
 6. Dados fictícios somente no workspace `demo` (banco separado) e sempre sinalizados na interface.
 7. Nunca armazene credenciais reais ou conteúdo sensível bruto; não registre tokens em logs. Use as funções de `cis.masking`.
 8. Novos scanners: implemente um `Adapter` em `cis/tools.py` (detecção, versão, comando em lista, timeout, normalização, `applicable`, `network`), adicione testes do normalizador com saída real da ferramenta e documente em docs/INTEGRATIONS.md.
-9. Novas regras: `cis/scanners.py` (com agente, CWE, remediação, testes sugeridos) + teste em `tests/test_units.py`.
+9. Novas regras: `cis/scanners.py` (com agente, CWE, remediação, testes sugeridos) + teste. Fontes/sinks de fluxo de dados: `cis/taint.py`. Caminhos de ataque: `cis/threat.py` — sempre fundamentados em evidência; nunca gere exploits, payloads ou passo a passo de intrusão.
 10. Alterações de esquema: nova função em `store.MIGRATIONS` (nunca edite migrações aplicadas).
 11. Execute `pytest -q` e `npm run build` (frontend), atualize a documentação e o DEVELOPMENT_STATUS.md. Não fabrique resultados de testes.
 

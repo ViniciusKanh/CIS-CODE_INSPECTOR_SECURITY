@@ -7,29 +7,37 @@
 @import "@fontsource/jetbrains-mono/latin-400.css";
 @import "@fontsource/jetbrains-mono/latin-600.css";
 
-/* Design tokens do CIS — tema escuro SOC */
+/* Design tokens do CIS — tema claro (conteúdo), com sidebar e banners escuros.
+   Os tokens "ink" são reaproveitados como tons claros para que as páginas existentes
+   herdem o tema sem reescrever cada classe. */
 @theme {
-  --color-ink-950: #070B14;
-  --color-ink-900: #0D1424;
-  --color-ink-800: #131D30;
-  --color-ink-700: #1A2740;
-  --color-line: #233249;
-  --color-line-strong: #2F4260;
-  --color-fg: #F1F5F9;
-  --color-muted: #94A3B8;
-  --color-dim: #64748B;
-  --color-cyber: #00E5A0;
-  --color-tech: #38BDF8;
-  --color-ai: #A78BFA;
+  --color-ink-950: #FFFFFF;   /* fundo de inputs / superfícies mais altas */
+  --color-ink-900: #FFFFFF;   /* fundo de cards */
+  --color-ink-800: #F1F5F9;   /* hover suave */
+  --color-ink-700: #E2E8F0;   /* chips / divisórias */
+  --color-line: #E5EAF1;      /* bordas */
+  --color-line-strong: #CBD5E1;
+  --color-fg: #0F172A;        /* texto principal (slate-900) */
+  --color-muted: #64748B;     /* texto secundário (slate-500) */
+  --color-dim: #94A3B8;       /* texto terciário (slate-400) */
+  --color-cyber: #10B981;     /* verde da marca (emerald, legível em claro e escuro) */
+  --color-cyber-bright: #00E5A0;
+  --color-tech: #0EA5E9;
+  --color-ai: #8B5CF6;
   --color-crit: #EF4444;
   --color-high: #F97316;
-  --color-medium: #FACC15;
-  --color-low: #38BDF8;
-  --color-info: #94A3B8;
+  --color-medium: #F59E0B;
+  --color-low: #0EA5E9;
+  --color-info: #64748B;
+  /* Tokens do tema escuro (sidebar / banners) */
+  --color-nav-950: #080D18;
+  --color-nav-900: #0C1322;
+  --color-nav-800: #141E31;
+  --color-nav-line: #1E2A40;
   --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
   --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
-  --radius-panel: 14px;
+  --radius-panel: 16px;
   --animate-pulse-soft: pulse-soft 2.2s ease-in-out infinite;
   --animate-scan: scan 2.4s linear infinite;
 }
@@ -40,41 +48,43 @@
 @layer base {
   html, body, #root { height: 100%; }
   body {
-    background-color: var(--color-ink-950);
+    background-color: #EEF1F6;
     background-image:
-      radial-gradient(1000px 500px at 85% -10%, rgba(0, 229, 160, .07), transparent 60%),
-      radial-gradient(800px 400px at -10% 110%, rgba(56, 189, 248, .05), transparent 60%),
-      linear-gradient(rgba(35, 50, 73, .22) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(35, 50, 73, .22) 1px, transparent 1px);
-    background-size: auto, auto, 32px 32px, 32px 32px;
+      radial-gradient(900px 440px at 90% -8%, rgba(16, 185, 129, .06), transparent 60%),
+      radial-gradient(760px 380px at -8% 108%, rgba(14, 165, 233, .05), transparent 60%);
     color: var(--color-fg);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
-  ::selection { background: rgba(0, 229, 160, .3); }
+  ::selection { background: rgba(16, 185, 129, .22); }
   *:focus-visible { outline: 2px solid var(--color-cyber); outline-offset: 2px; border-radius: 6px; }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 8px; border: 2px solid var(--color-ink-950); }
+  ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 8px; border: 2px solid #EEF1F6; }
   ::-webkit-scrollbar-track { background: transparent; }
 }
 
 @layer components {
-  .panel { background: linear-gradient(180deg, rgba(19, 29, 48, .92), rgba(13, 20, 36, .92)); border: 1px solid var(--color-line); border-radius: var(--radius-panel); }
-  .panel-hover { transition: border-color .15s, transform .15s; }
-  .panel-hover:hover { border-color: var(--color-line-strong); }
+  /* Cards claros com sombra suave */
+  .panel { background: #FFFFFF; border: 1px solid var(--color-line); border-radius: var(--radius-panel); box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 1px 3px rgba(15, 23, 42, .05); }
+  .panel-hover { transition: box-shadow .15s, border-color .15s, transform .15s; }
+  .panel-hover:hover { border-color: var(--color-line-strong); box-shadow: 0 4px 14px rgba(15, 23, 42, .08); }
   .eyebrow { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--color-cyber); }
-  .input { width: 100%; background: var(--color-ink-950); border: 1px solid var(--color-line); border-radius: 10px; padding: 9px 12px; color: var(--color-fg); font-size: 14px; }
-  .input:focus { border-color: var(--color-cyber); outline: none; box-shadow: 0 0 0 3px rgba(0, 229, 160, .12); }
+  .input { width: 100%; background: #FFFFFF; border: 1px solid var(--color-line); border-radius: 10px; padding: 9px 12px; color: var(--color-fg); font-size: 14px; }
+  .input:focus { border-color: var(--color-cyber); outline: none; box-shadow: 0 0 0 3px rgba(16, 185, 129, .14); }
   .input::placeholder { color: var(--color-dim); }
   .tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
-  .tbl th { text-align: left; font-family: var(--font-mono); font-weight: 600; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--color-muted); padding: 10px 12px; border-bottom: 1px solid var(--color-line); background: rgba(7, 11, 20, .45); position: sticky; top: 0; }
-  .tbl td { padding: 10px 12px; border-bottom: 1px solid rgba(35, 50, 73, .6); vertical-align: middle; }
-  .tbl tr.row:hover td { background: rgba(56, 189, 248, .04); cursor: pointer; }
+  .tbl th { text-align: left; font-family: var(--font-mono); font-weight: 600; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--color-muted); padding: 11px 14px; border-bottom: 1px solid var(--color-line); background: #F8FAFC; position: sticky; top: 0; }
+  .tbl td { padding: 11px 14px; border-bottom: 1px solid var(--color-line); vertical-align: middle; }
+  .tbl tr.row:hover td { background: #F8FAFC; cursor: pointer; }
   .mono { font-family: var(--font-mono); }
+
+  /* Superfícies escuras reutilizáveis (sidebar, banners) */
+  .surface-dark { background: var(--color-nav-900); color: #E7ECF3; }
+
   .scanbar { position: relative; overflow: hidden; }
-  .scanbar::after { content: ""; position: absolute; inset: 0; width: 35%; background: linear-gradient(90deg, transparent, rgba(0, 229, 160, .35), transparent); animation: var(--animate-scan); }
+  .scanbar::after { content: ""; position: absolute; inset: 0; width: 35%; background: linear-gradient(90deg, transparent, rgba(16, 185, 129, .35), transparent); animation: var(--animate-scan); }
   .md p { margin: .35rem 0; }
-  .md code { font-family: var(--font-mono); font-size: 12px; background: rgba(56, 189, 248, .1); color: #bae6fd; padding: 1px 5px; border-radius: 4px; }
+  .md code { font-family: var(--font-mono); font-size: 12px; background: rgba(14, 165, 233, .1); color: #0369a1; padding: 1px 5px; border-radius: 4px; }
   .md li { margin: .2rem 0 .2rem 1rem; list-style: disc; }
 }
 
@@ -82,8 +92,8 @@
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* React Flow no tema do CIS */
-.react-flow__controls { box-shadow: none !important; }
-.react-flow__controls-button { background: #0D1424 !important; border-color: #233249 !important; color: #94A3B8 !important; fill: #94A3B8 !important; }
-.react-flow__controls-button:hover { background: #1A2740 !important; }
-.react-flow__edge-textbg { fill: #0D1424; }
+/* React Flow no tema claro do CIS */
+.react-flow__controls { box-shadow: 0 1px 3px rgba(15,23,42,.1) !important; }
+.react-flow__controls-button { background: #FFFFFF !important; border-color: #E5EAF1 !important; color: #64748B !important; fill: #64748B !important; }
+.react-flow__controls-button:hover { background: #F1F5F9 !important; }
+.react-flow__edge-textbg { fill: #FFFFFF; }

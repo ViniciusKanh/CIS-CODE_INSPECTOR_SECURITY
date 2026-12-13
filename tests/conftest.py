@@ -14,13 +14,32 @@ def data_dir(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def client(data_dir):
+def anon_client(data_dir):
+    """Cliente sem sessão (para testar o fluxo de autenticação)."""
     from cis.api import app
     with TestClient(app) as c:
         yield c
 
 
+@pytest.fixture
+def client(data_dir):
+    """Cliente autenticado como administrador (preserva os testes existentes)."""
+    from cis.api import app
+    with TestClient(app) as c:
+        r = c.post('/api/auth/login', headers={'X-CIS-Local': '1'},
+                   json={'email': 'viniciussouza742@gmail.com', 'password': '123456789'})
+        assert r.status_code == 200, r.text
+        yield c
+
+
 LOCAL = {'X-CIS-Local': '1'}
+
+
+def login(client, email='viniciussouza742@gmail.com', password='123456789'):
+    """Autentica um TestClient criado manualmente (persiste o cookie de sessão)."""
+    r = client.post('/api/auth/login', headers=LOCAL, json={'email': email, 'password': password})
+    assert r.status_code == 200, r.text
+    return client
 
 
 def wait(client, aid, ws=None, timeout=60):

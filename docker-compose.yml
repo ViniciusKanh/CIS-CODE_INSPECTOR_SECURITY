@@ -3,7 +3,7 @@
 # NÃO exponha a porta fora de 127.0.0.1: o CIS ainda não possui autenticação multiusuário.
 x-cis: &cis
   build: .
-  image: cis-local:0.3.0
+  image: cis-local:0.4.0
   environment:
     CIS_ALLOWED_HOSTS: "localhost,127.0.0.1"
     CIS_WORKER_MODE: "process"

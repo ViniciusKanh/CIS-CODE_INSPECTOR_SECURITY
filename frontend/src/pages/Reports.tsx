@@ -10,7 +10,8 @@ const KINDS = [
   ['executive', 'Executivo', 'Postura, gate e principais riscos para gestão.'], ['technical', 'Técnico', 'Todos os achados com evidências e correções.'],
   ['full', 'Auditoria completa', 'Técnico + arquitetura + dependências.'], ['critical', 'Críticas e altas', 'Somente gravidade Critical/High.'],
   ['dependencies', 'Dependências', 'Inventário e vulnerabilidades conhecidas.'], ['architecture', 'Arquitetura', 'Componentes, fronteiras e achados estruturais.'],
-  ['remediation', 'Plano de correção', 'Recomendações priorizadas.'], ['comparison', 'Comparação', 'Novos, corrigidos e persistentes entre versões.'],
+  ['remediation', 'Plano de correção', 'Recomendações priorizadas.'],
+  ['threat', 'Caminhos de ataque', 'Modelagem de ameaças e cadeias de exploração.'], ['comparison', 'Comparação', 'Novos, corrigidos e persistentes entre versões.'],
   ['predeploy', 'Pré-deploy', 'Gate, lacunas e riscos para publicação.'],
 ]
 const FORMATS = [['md', 'Markdown', FileText], ['html', 'HTML / PDF', Printer], ['json', 'JSON', FileJson], ['csv', 'CSV', FileSpreadsheet], ['sarif', 'SARIF 2.1.0', ShieldCheck], ['sbom', 'SBOM CycloneDX', FileJson]] as const
