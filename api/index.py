@@ -25,4 +25,15 @@ os.environ.setdefault('CIS_ALLOWED_HOSTS', 'localhost,127.0.0.1,*.vercel.app')
 
 from cis.api import app  # noqa: E402
 
+# Em serverless a Vercel pode NÃO executar o lifespan do ASGI, então as tabelas
+# nunca seriam criadas e toda requisição daria 500. Inicializa aqui, na carga do
+# módulo (uma vez por cold start), de forma tolerante a falhas.
+try:
+    from cis import store, accounts  # noqa: E402
+    store.init_all()
+    accounts.init()
+except Exception as _exc:  # noqa: BLE001
+    import logging
+    logging.getLogger('cis').warning('Falha na inicialização serverless: %s', _exc)
+
 # A Vercel (runtime Python ASGI) usa o símbolo ``app``.

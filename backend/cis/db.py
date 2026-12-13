@@ -36,18 +36,25 @@ def _replica_path(path: Path) -> str:
 
 
 def connect(path: Path, timeout: int = 30) -> sqlite3.Connection:
-    """Abre uma conexão para o caminho dado, no modo ativo (SQLite ou Turso)."""
+    """Abre uma conexão para o caminho dado, no modo ativo (SQLite ou Turso).
+
+    Se o Turso estiver configurado mas falhar (lib ausente, rede, token), cai para
+    SQLite local em vez de derrubar a aplicação — essencial em serverless.
+    """
     if turso_ready():
-        conn = _libsql.connect(
-            _replica_path(path),
-            sync_url=os.environ['TURSO_DATABASE_URL'],
-            auth_token=os.environ.get('TURSO_AUTH_TOKEN', ''),
-        )
         try:
-            conn.sync()  # traz o estado atual do Turso
-        except Exception:  # noqa: BLE001
+            conn = _libsql.connect(
+                _replica_path(path),
+                sync_url=os.environ['TURSO_DATABASE_URL'],
+                auth_token=os.environ.get('TURSO_AUTH_TOKEN', ''),
+            )
+            try:
+                conn.sync()  # traz o estado atual do Turso
+            except Exception:  # noqa: BLE001
+                pass
+            return conn  # type: ignore[return-value]
+        except Exception:  # noqa: BLE001 — Turso indisponível: usa SQLite local
             pass
-        return conn  # type: ignore[return-value]
     conn = sqlite3.connect(path, timeout=timeout)
     return conn
 

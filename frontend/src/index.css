@@ -79,7 +79,7 @@
   .mono { font-family: var(--font-mono); }
 
   /* Superfícies escuras reutilizáveis (sidebar, banners) */
-  .surface-dark { background: var(--color-nav-900); color: #E7ECF3; }
+  .surface-dark { background: linear-gradient(180deg, #0C1826 0%, #0A1320 48%, #080E18 100%); color: #E7ECF3; }
 
   .scanbar { position: relative; overflow: hidden; }
   .scanbar::after { content: ""; position: absolute; inset: 0; width: 35%; background: linear-gradient(90deg, transparent, rgba(16, 185, 129, .35), transparent); animation: var(--animate-scan); }

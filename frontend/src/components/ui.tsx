@@ -26,11 +26,12 @@ export function Panel({ title, eyebrow, actions, children, className, pad = true
 
 export function PageHeader({ eyebrow, title, subtitle, actions }: { eyebrow: string; title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="relative mb-6 overflow-hidden rounded-2xl" style={{ background: 'linear-gradient(120deg, #0B1322 0%, #0E1A2C 48%, #091525 100%)' }}>
-      {/* banner SOC on-brand (sem imagens de terceiros): brilho, malha e radar em SVG */}
+    <div className="relative mb-6 overflow-hidden rounded-2xl" style={{ background: 'linear-gradient(115deg, #091826 0%, #0B2230 42%, #081423 72%, #060F1C 100%)' }}>
+      {/* banner SOC on-brand (sem imagens de terceiros): cena escura com brilho, malha e radar em SVG */}
       <div className="pointer-events-none absolute inset-0" style={{
-        background: 'radial-gradient(680px 240px at 88% -30%, rgba(16,185,129,.20), transparent 60%), radial-gradient(560px 220px at 102% 130%, rgba(14,165,233,.14), transparent 60%)',
+        background: 'radial-gradient(720px 280px at 82% -35%, rgba(16,185,129,.28), transparent 62%), radial-gradient(620px 260px at 104% 120%, rgba(14,165,233,.18), transparent 60%), radial-gradient(400px 200px at 50% 140%, rgba(16,185,129,.10), transparent 70%)',
       }} />
+      <div className="pointer-events-none absolute inset-0" style={{ boxShadow: 'inset 0 0 120px rgba(0,0,0,.45)' }} />
       <div className="pointer-events-none absolute inset-0 opacity-[.35]" style={{
         backgroundImage: 'linear-gradient(rgba(148,163,184,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.14) 1px, transparent 1px)',
         backgroundSize: '40px 40px', maskImage: 'linear-gradient(90deg, transparent, black 45%, black)',

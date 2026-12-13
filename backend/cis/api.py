@@ -84,8 +84,11 @@ def _enqueue_project(project, profile, trigger, ref=None):
 @asynccontextmanager
 async def lifespan(app):
     global scheduler, manager
-    store.init_all()
-    accounts.init()
+    try:
+        store.init_all()
+        accounts.init()
+    except Exception:  # noqa: BLE001 — em serverless, não deixar a inicialização derrubar a API
+        pass
     manager = JobManager()
     if config.EMBEDDED_WORKER:
         manager.start()  # com CIS_EMBEDDED_WORKER=0 a API só publica na fila; workers rodam em `python -m cis.worker`
