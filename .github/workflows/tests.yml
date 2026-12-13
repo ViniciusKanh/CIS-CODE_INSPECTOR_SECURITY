@@ -64,7 +64,7 @@ jobs:
       - run: git archive --format=zip -o /tmp/cis.zip HEAD backend scripts
       - name: CIS audita o próprio código (relatório SARIF como artefato)
         run: PYTHONPATH=backend python -m cis.cli --zip /tmp/cis.zip --authorized --profile quick --sarif cis.sarif --markdown cis.md --output cis.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cis-self-audit
           path: |
