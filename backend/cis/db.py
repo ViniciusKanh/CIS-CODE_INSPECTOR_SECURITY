@@ -70,6 +70,35 @@ def connect(path: Path, timeout: int = 30) -> sqlite3.Connection:
     return sqlite3.connect(path, timeout=timeout)
 
 
+def libsql_available() -> bool:
+    """Indica se este backend tem a biblioteca libSQL embutida (necessária p/ Turso)."""
+    return _libsql is not None
+
+
+def probe_turso(database_url: str, auth_token: str) -> tuple[bool, str]:
+    """Testa credenciais do Turso sem alterar o estado global. Retorna (ok, erro).
+
+    Usado antes de salvar as credenciais no bootstrap, para dar feedback imediato
+    ao usuário em vez de só descobrir a falha no próximo início.
+    """
+    if _libsql is None:
+        return False, 'Biblioteca libSQL não disponível neste backend (não é possível conectar ao Turso aqui).'
+    import tempfile
+    probe = Path(tempfile.gettempdir()) / f'cis-probe-{os.getpid()}.db'
+    try:
+        conn = _libsql.connect(str(probe), sync_url=database_url, auth_token=auth_token or '')
+        conn.sync()
+        conn.execute('SELECT 1')
+        return True, ''
+    except Exception as exc:  # noqa: BLE001
+        return False, f'{type(exc).__name__}: {exc}'
+    finally:
+        try:
+            probe.unlink()
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def finish(conn) -> None:
     """Após commit, empurra as mudanças ao Turso (no-op no SQLite local)."""
     if turso_ready():

@@ -27,7 +27,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import accounts, ai, config, demo, reports, store, vault
+from . import accounts, ai, cloud_config, config, demo, reports, store, vault
 from .agents import AGENTS, PROFILES, profile_plan
 from .architecture import symbols
 from .engine import STAGES
@@ -48,6 +48,10 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
 COOKIE = 'cis_session'
 # Rotas da API acessíveis sem sessão.
+# Bootstrap do banco na nuvem: aplica credenciais do cloud.json ao ambiente ANTES
+# de qualquer conexão (resolve o EXE "esquecer" o Turso). Env real (Vercel) vence.
+cloud_config.apply_to_env()
+
 PUBLIC_API = {'/api/health', '/api/auth/login', '/api/auth/register', '/api/auth/me', '/api/auth/logout', '/api/webhooks/github', '/api/bootstrap', '/api/system/selftest'}
 
 
@@ -424,6 +428,67 @@ def admin_turso(body: TursoIn, request: Request):
     cfg = accounts.set_config('turso', {'enabled': body.enabled, 'database_url': body.database_url.strip(), 'sync': body.sync})
     return {'config': cfg, 'token_set': accounts.secret_present('turso_auth_token'),
             'note': 'Credenciais do Turso guardadas cifradas. A migração de dados para o Turso será feita em etapa posterior (ver docs/SCALING.md).'}
+
+
+class CloudDBIn(BaseModel):
+    database_url: str = Field('', max_length=400)
+    auth_token: str = Field('', max_length=4000)
+    secret_key: str = Field('', max_length=400)
+    enabled: bool = True
+    test: bool = True  # testar a conexão antes de salvar
+
+
+@app.get('/api/system/cloud')
+def system_cloud_get(request: Request):
+    """Status do banco na nuvem (mascarado) + backend ativo neste processo."""
+    require_admin(request)
+    from . import db as _db
+    st = cloud_config.status()
+    st['active_backend'] = 'turso' if _db.turso_ready() else 'sqlite'
+    st['libsql_available'] = _db.libsql_available()
+    return st
+
+
+@app.put('/api/system/cloud')
+def system_cloud_put(body: CloudDBIn, request: Request):
+    """Grava o bootstrap do Turso (cloud.json). Exige reinício para conectar.
+
+    As credenciais vão para um arquivo lido ANTES do banco abrir — por isso passam
+    a valer no EXE sem novo cadastro. Token e secret key não são devolvidos.
+    """
+    require_admin(request)
+    from . import db as _db
+    url = body.database_url.strip()
+    if not url:
+        raise HTTPException(400, 'Informe a URL do banco Turso (ex.: libsql://seu-banco.turso.io).')
+    if not _db.libsql_available():
+        raise HTTPException(400, 'Este backend não tem a biblioteca libSQL embutida; não é possível conectar ao Turso aqui. Use um EXE/execução com libSQL.')
+    token = body.auth_token.strip()
+    if body.test:
+        # Usa o token enviado ou, se vazio, o já salvo (para re-salvar sem redigitar).
+        probe_token = token or str(cloud_config.load().get('turso_auth_token', '') or '')
+        ok, err = _db.probe_turso(url, probe_token)
+        if not ok:
+            raise HTTPException(400, f'Não consegui conectar ao Turso: {err}')
+    data = cloud_config.load()
+    data['enabled'] = bool(body.enabled)
+    data['turso_database_url'] = url
+    if token:
+        data['turso_auth_token'] = token
+    if body.secret_key.strip():
+        data['secret_key'] = body.secret_key.strip()
+    cloud_config.save(data)
+    return {'saved': True, 'restart_required': True, 'status': cloud_config.status(),
+            'note': 'Credenciais salvas e conexão testada. Reinicie o CIS para passar a usar o banco na nuvem.'}
+
+
+@app.delete('/api/system/cloud')
+def system_cloud_delete(request: Request):
+    """Desconecta o banco na nuvem (remove o cloud.json). Volta ao banco local após reinício."""
+    require_admin(request)
+    cloud_config.clear()
+    return {'cleared': True, 'restart_required': True,
+            'note': 'Banco na nuvem desconectado. Reinicie o CIS para voltar ao banco local.'}
 
 
 # ------------------------------------------------------------------ sistema

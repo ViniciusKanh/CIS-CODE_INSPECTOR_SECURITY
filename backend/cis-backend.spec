@@ -7,7 +7,8 @@ from PyInstaller.utils.hooks import collect_submodules, collect_all
 datas, binaries, hidden = [], [], []
 for pkg in ('cis', 'uvicorn', 'fastapi', 'starlette', 'pydantic', 'pydantic_core',
             'anyio', 'cryptography', 'email_validator', 'click', 'h11', 'sniffio',
-            'certifi', 'idna', 'annotated_types', 'typing_extensions', 'dotenv'):
+            'certifi', 'idna', 'annotated_types', 'typing_extensions', 'dotenv',
+            'libsql_experimental'):  # banco na nuvem (Turso); ausente => só SQLite
     try:
         d, b, h = collect_all(pkg)
         datas += d; binaries += b; hidden += h

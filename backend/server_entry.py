@@ -24,6 +24,13 @@ def main() -> int:
             sys.path.insert(0, base)
 
     import uvicorn
+    # Aplica o bootstrap do banco na nuvem (cloud.json) ANTES de importar o app,
+    # para que o backend conecte ao Turso já na primeira abertura do banco.
+    try:
+        from cis import cloud_config
+        cloud_config.apply_to_env()
+    except Exception:  # noqa: BLE001 — nunca impedir o backend de subir por causa disso
+        pass
     # Importa o app como OBJETO (não string): no .exe empacotado o import por string
     # 'cis.api:app' do uvicorn costuma falhar; passar o objeto evita isso.
     from cis.api import app

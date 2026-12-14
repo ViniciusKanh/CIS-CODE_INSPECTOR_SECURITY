@@ -16,6 +16,8 @@ export default function SettingsPage() {
   const [msg, setMsg] = useState<{ ok?: string; err?: string }>({})
   const [key, setKey] = useState({ provider: 'openai', key: '' })
   const [confirm, setConfirm] = useState('')
+  const { data: cloud, reload: reloadCloud } = useApi<any>('/system/cloud')
+  const [cloudForm, setCloudForm] = useState({ database_url: '', auth_token: '', secret_key: '' })
   useEffect(() => { if (data) setS(JSON.parse(JSON.stringify(data.settings))) }, [data])
   if (!data || !s) return <Loading />
 
@@ -27,6 +29,8 @@ export default function SettingsPage() {
   const test = async () => { setMsg({}); try { const r = await api('/ai/test', { method: 'POST' }); setMsg({ ok: `Conexão OK (${r.usage.provider}/${r.usage.model}): "${r.reply}"` }) } catch (e: any) { setMsg({ err: e.message }) } }
   const storeKey = async () => { setMsg({}); try { await api(`/ai/keys/${key.provider}`, { method: 'PUT', json: { key: key.key } }); setKey({ ...key, key: '' }); setMsg({ ok: 'Chave guardada cifrada no cofre.' }); reload(true) } catch (e: any) { setMsg({ err: e.message }) } }
   const purge = async () => { setMsg({}); try { const r = await api('/data/purge', { method: 'POST', json: { confirm } }); setConfirm(''); setMsg({ ok: `${r.deleted} auditoria(s) excluída(s).` }) } catch (e: any) { setMsg({ err: e.message }) } }
+  const saveCloud = async () => { setMsg({}); try { const r = await api('/system/cloud', { method: 'PUT', json: { ...cloudForm, enabled: true, test: true } }); setCloudForm({ database_url: '', auth_token: '', secret_key: '' }); setMsg({ ok: r.note }); reloadCloud(true) } catch (e: any) { setMsg({ err: e.message }) } }
+  const disconnectCloud = async () => { setMsg({}); try { const r = await api('/system/cloud', { method: 'DELETE' }); setMsg({ ok: r.note }); reloadCloud(true) } catch (e: any) { setMsg({ err: e.message }) } }
 
   return (
     <div>
@@ -108,6 +112,29 @@ export default function SettingsPage() {
         <Panel eyebrow="Exclusão" title="Excluir auditorias">
           <p className="mb-3 text-[12.5px] text-muted">Remove todas as auditorias finalizadas do workspace ativo e seus snapshots. Ação irreversível; a exclusão no SQLite não garante apagamento físico do arquivo.</p>
           <div className="flex gap-2"><input className="input" placeholder='digite "EXCLUIR"' value={confirm} onChange={(e) => setConfirm(e.target.value)} /><Button variant="danger" icon={<Trash2 size={14} />} disabled={confirm !== 'EXCLUIR'} onClick={purge}>Excluir</Button></div>
+        </Panel>
+        <Panel eyebrow="Nuvem" title="Banco na nuvem (Turso)" className="lg:col-span-2">
+          {cloud ? <>
+            <p className="mb-3 text-[12.5px] text-muted">Conecte o EXE/local ao mesmo banco Turso da Vercel: conta, chave de IA (cofre) e histórico de auditorias passam a ser compartilhados — configure uma vez só. Os scanners continuam rodando localmente.</p>
+            <KV items={[
+              ['Banco ativo agora', <b className="mono">{cloud.active_backend}</b>],
+              ['Configurado para nuvem', cloud.enabled ? 'sim' : 'não'],
+              ['URL', cloud.database_url ? <span className="mono text-[11px] break-all">{cloud.database_url}</span> : '—'],
+              ['Token do Turso', cloud.token_set ? 'definido' : '—'],
+              ['CIS_SECRET_KEY', cloud.secret_set ? 'definida' : '—'],
+              ['libSQL neste backend', cloud.libsql_available ? 'disponível' : 'indisponível (sem Turso aqui)'],
+            ]} />
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <input className="input sm:col-span-2" placeholder="libsql://seu-banco.turso.io" value={cloudForm.database_url} onChange={(e) => setCloudForm({ ...cloudForm, database_url: e.target.value })} />
+              <input className="input" type="password" autoComplete="off" placeholder={cloud.token_set ? 'Turso auth token (manter atual: deixe vazio)' : 'Turso auth token'} value={cloudForm.auth_token} onChange={(e) => setCloudForm({ ...cloudForm, auth_token: e.target.value })} />
+              <input className="input" type="password" autoComplete="off" placeholder={cloud.secret_set ? 'CIS_SECRET_KEY (manter atual: deixe vazio)' : 'CIS_SECRET_KEY (mesma da Vercel)'} value={cloudForm.secret_key} onChange={(e) => setCloudForm({ ...cloudForm, secret_key: e.target.value })} />
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button variant="primary" icon={<Database size={14} />} disabled={!cloudForm.database_url || !cloud.libsql_available} onClick={saveCloud}>Salvar e testar conexão</Button>
+              {cloud.enabled && <Button variant="subtle" onClick={disconnectCloud}>Desconectar</Button>}
+            </div>
+            <p className="mt-3 text-[11.5px] text-dim">Credenciais ficam num arquivo local protegido, lido antes de o banco abrir (por isso o EXE não esquece mais). Use a <b>mesma CIS_SECRET_KEY da Vercel</b> para compartilhar o cofre da chave de IA e as sessões. É preciso <b>reiniciar o CIS</b> após salvar.</p>
+          </> : <p className="text-[12px] text-dim">Disponível apenas para administradores.</p>}
         </Panel>
       </div>}
 
