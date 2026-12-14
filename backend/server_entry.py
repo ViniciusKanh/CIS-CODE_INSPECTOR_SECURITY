@@ -11,6 +11,12 @@ import sys
 
 
 def main() -> int:
+    # Essencial no Windows empacotado: sem isto, cada processo filho (multiprocessing)
+    # re-executa o .exe e o backend nunca sobe. No EXE usamos worker inline (sem spawn),
+    # mas freeze_support é a rede de segurança.
+    import multiprocessing
+    multiprocessing.freeze_support()
+
     # Quando empacotado com PyInstaller, garante que o pacote 'cis' seja importável.
     if getattr(sys, 'frozen', False):
         base = getattr(sys, '_MEIPASS', os.path.dirname(sys.executable))

@@ -45,7 +45,7 @@ function pickPort() {
   })
 }
 
-function waitHealth(timeoutMs = 30000) {
+function waitHealth(timeoutMs = 60000) {
   const start = Date.now()
   return new Promise((resolve, reject) => {
     const tick = () => {
@@ -84,6 +84,8 @@ async function startBackend() {
     CIS_COOKIE_SECURE: '0',
     CIS_ALLOWED_HOSTS: `127.0.0.1,localhost,127.0.0.1:${PORT}`,
     CIS_ALLOW_SELF_REGISTER: '0',
+    // Worker inline (em thread), sem multiprocessing — evita o .exe empacotado se re-executar.
+    CIS_WORKER_MODE: 'inline',
   }
   backend = spawn(bin, [], { env, stdio: 'ignore', windowsHide: true })
   backend.on('exit', (code) => {
