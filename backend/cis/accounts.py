@@ -6,6 +6,7 @@ hash. Segredos (chaves de API, token do Turso) são cifrados pelo cofre (``vault
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
@@ -212,7 +213,57 @@ def _hash_token(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+# --- Sessões sem estado (assinadas) — necessárias em serverless --------------
+# Em serverless (Vercel) cada instância tem seu próprio /tmp, então uma sessão
+# gravada no banco de uma instância não existe na outra. Com CIS_STATELESS_SESSIONS=1,
+# o token carrega a identidade assinada com a CIS_SECRET_KEY e qualquer instância
+# valida sem consultar banco. Em container/local, usa-se o banco (permite revogação).
+
+def stateless() -> bool:
+    return str(os.environ.get('CIS_STATELESS_SESSIONS', '')).strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _sign_key() -> bytes:
+    return (os.environ.get('CIS_SECRET_KEY') or 'cis-dev-signing-key').encode()
+
+
+def _b64e(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).decode().rstrip('=')
+
+
+def _b64d(s: str) -> bytes:
+    return base64.urlsafe_b64decode(s + '=' * (-len(s) % 4))
+
+
+def _make_stateless(user) -> str:
+    payload = {'uid': user['id'], 'email': user['email'], 'name': user['name'], 'role': user['role'],
+               'avatar': user.get('avatar', ''), 'must_change': bool(user.get('must_change')),
+               'exp': _iso(_now() + timedelta(days=SESSION_DAYS))}
+    body = _b64e(json.dumps(payload, separators=(',', ':')).encode())
+    sig = _b64e(hmac.new(_sign_key(), body.encode(), hashlib.sha256).digest())
+    return f'st.{body}.{sig}'
+
+
+def _read_stateless(token):
+    try:
+        _, body, sig = token.split('.', 2)
+        expected = _b64e(hmac.new(_sign_key(), body.encode(), hashlib.sha256).digest())
+        if not hmac.compare_digest(sig, expected):
+            return None
+        data = json.loads(_b64d(body))
+        if datetime.fromisoformat(data['exp']) < _now():
+            return None
+        return {'id': data['uid'], 'email': data['email'], 'name': data['name'], 'role': data['role'],
+                'avatar': data.get('avatar', ''), 'must_change': bool(data.get('must_change'))}
+    except Exception:  # noqa: BLE001 — token inválido
+        return None
+
+
 def create_session(user_id, ip='', agent=''):
+    if stateless():
+        user = get_user(user_id)
+        if user:
+            return _make_stateless(user)
     token = secrets.token_urlsafe(32)
     now = _now()
     with connect() as db:
@@ -224,6 +275,8 @@ def create_session(user_id, ip='', agent=''):
 def resolve_session(token):
     if not token:
         return None
+    if token.startswith('st.'):
+        return _read_stateless(token)
     with connect() as db:
         row = db.execute('SELECT s.*, u.email,u.name,u.role,u.disabled,u.avatar,u.must_change FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?',
                          (_hash_token(token),)).fetchone()
@@ -238,6 +291,8 @@ def resolve_session(token):
 
 
 def revoke_session(token):
+    if token and token.startswith('st.'):
+        return  # sessão sem estado: o cliente apaga o cookie
     with connect() as db:
         db.execute('DELETE FROM sessions WHERE token_hash=?', (_hash_token(token),))
 

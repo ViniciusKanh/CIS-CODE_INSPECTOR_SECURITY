@@ -20,6 +20,9 @@ os.environ.setdefault('CIS_DATA_DIR', '/tmp/cis-data')     # SQLite/efêmero em 
 os.environ.setdefault('CIS_REPLICA_DIR', '/tmp/cis-replica')  # réplica do Turso
 os.environ.setdefault('CIS_COOKIE_SECURE', '1')            # HTTPS na Vercel
 os.environ.setdefault('CIS_ALLOW_SELF_REGISTER', '0')
+# Sessões sem estado: cada invocação serverless é uma instância diferente, então a
+# sessão NÃO pode viver no banco /tmp (não é compartilhado). O token assinado resolve.
+os.environ.setdefault('CIS_STATELESS_SESSIONS', '1')
 # Aceita os domínios da Vercel; adicione o seu domínio em CIS_ALLOWED_HOSTS se tiver.
 os.environ.setdefault('CIS_ALLOWED_HOSTS', 'localhost,127.0.0.1,*.vercel.app')
 
