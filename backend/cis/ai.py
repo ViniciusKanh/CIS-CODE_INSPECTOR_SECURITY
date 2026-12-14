@@ -207,11 +207,11 @@ _TIER_ORDER = {'potente': 0, 'equilibrado': 1, 'leve': 2}
 
 def _classify_tier(model_id: str) -> str:
     m = model_id.lower()
-    leve = ('lite', 'mini', 'nano', '-8b', 'instant', 'small', 'haiku', 'tiny', 'flash-8b')
-    potente = ('pro', 'ultra', 'opus', 'max', '-o1', '-o3', 'o1-', 'o3-', 'reasoning', 'think', '70b', '405b', 'large')
-    if any(k in m for k in leve):
+    # Compara TOKENS inteiros (separados por -, ., _) para 'mini' não casar dentro de 'gemini'.
+    toks = set(re.split(r'[^a-z0-9]+', m))
+    if (toks & {'lite', 'nano', 'mini', 'instant', 'small', 'haiku', 'tiny', '8b', '1b', '3b', '4b'}):
         return 'leve'
-    if any(k in m for k in potente):
+    if (toks & {'pro', 'ultra', 'opus', 'max', 'large', 'o1', 'o3', '70b', '405b', '120b'}):
         return 'potente'
     return 'equilibrado'
 
@@ -220,8 +220,31 @@ def _is_text_model(model_id: str) -> bool:
     """Exclui modelos que não geram texto (imagem, áudio, vídeo, TTS, embeddings)."""
     m = model_id.lower()
     bad = ('embed', 'embedding', 'image', 'imagen', 'tts', 'audio', 'veo', 'lyria', 'vision-only',
-           'nano-banana', 'aqa', 'live', 'transcribe', 'translate', 'whisper', 'moderation', 'guard', 'rerank')
+           'nano-banana', 'aqa', 'live', 'transcribe', 'translate', 'whisper', 'moderation', 'guard', 'rerank',
+           'realtime', 'computer-use')
     return not any(k in m for k in bad)
+
+
+def _is_production(provider: str, model_id: str) -> bool:
+    """Mantém apenas modelos estáveis de produção (exclui experimental/preview/thinking/tuning).
+
+    Para Gemini, restringe à família ``gemini-*`` (exclui Gemma, LearnLM, etc., que não
+    são da API de produção de chat e costumam retornar 503)."""
+    m = model_id.lower()
+    if any(k in m for k in ('exp', 'preview', 'thinking', 'tuning', 'experimental', '-rc', 'beta', 'alpha', 'test')):
+        return False
+    if provider == 'gemini' and not m.startswith('gemini-'):
+        return False
+    return True
+
+
+def _version_key(model_id: str) -> float:
+    """Extrai a versão (ex.: 2.5) para ordenar do mais novo ao mais antigo."""
+    mm = re.search(r'(\d+)\.(\d+)', model_id)
+    if mm:
+        return float(f'{mm.group(1)}.{mm.group(2)}')
+    mm = re.search(r'(\d+)', model_id)
+    return float(mm.group(1)) if mm else 0.0
 
 
 def list_models(provider: str, settings=None):
@@ -243,7 +266,7 @@ def list_models(provider: str, settings=None):
                 mid = (m.get('name') or '').split('/')[-1]
                 if not mid or 'generateContent' not in (m.get('supportedGenerationMethods') or []):
                     continue
-                if not _is_text_model(mid):
+                if not _is_text_model(mid) or not _is_production('gemini', mid):
                     continue
                 models.append({'id': mid, 'label': m.get('displayName') or mid, 'tier': _classify_tier(mid)})
             live = True
@@ -255,7 +278,7 @@ def list_models(provider: str, settings=None):
             data = _get(base, headers={'Authorization': f'Bearer {key}'})
             for m in data.get('data', []):
                 mid = m.get('id') or ''
-                if not mid or not _is_text_model(mid):
+                if not mid or not _is_text_model(mid) or not _is_production(provider, mid):
                     continue
                 models.append({'id': mid, 'label': mid, 'tier': _classify_tier(mid)})
             live = True
@@ -276,8 +299,8 @@ def list_models(provider: str, settings=None):
         if not note or any(k in note for k in ('HTTP', 'conexão', 'Falha', 'Redirecionamento')):
             note = 'Catálogo de referência — configure a chave e toque em Atualizar para ver os modelos ativos da sua conta.'
 
-    # Ordena: tier (potente→leve), depois versão decrescente (nomes maiores/mais novos primeiro).
-    models.sort(key=lambda x: (_TIER_ORDER.get(x['tier'], 1), x['id']))
+    # Ordena do melhor pro pior: tier (potente→leve), depois versão decrescente, depois nome.
+    models.sort(key=lambda x: (_TIER_ORDER.get(x['tier'], 1), -_version_key(x['id']), x['id']))
     seen, unique = set(), []
     for m in models:
         if m['id'] not in seen:
