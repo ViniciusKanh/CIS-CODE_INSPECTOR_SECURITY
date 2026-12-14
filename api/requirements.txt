@@ -1,6 +1,6 @@
 # Dependências da função serverless da Vercel (API do CIS).
 # Mantidas separadas da raiz para não pesar o build do EXE (PyInstaller).
 fastapi>=0.115,<1
-cryptography>=42,<47
+cryptography>=42,<52
 # Driver do Turso (libSQL) — usado só quando TURSO_DATABASE_URL está definido.
 libsql-experimental>=0.0.37
