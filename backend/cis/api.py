@@ -12,6 +12,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+import os
 import re
 import shutil
 from contextlib import asynccontextmanager
@@ -47,7 +48,7 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
 COOKIE = 'cis_session'
 # Rotas da API acessíveis sem sessão.
-PUBLIC_API = {'/api/health', '/api/auth/login', '/api/auth/register', '/api/auth/me', '/api/auth/logout', '/api/webhooks/github', '/api/bootstrap'}
+PUBLIC_API = {'/api/health', '/api/auth/login', '/api/auth/register', '/api/auth/me', '/api/auth/logout', '/api/webhooks/github', '/api/bootstrap', '/api/system/selftest'}
 
 
 def current_user(request: Request):
@@ -435,6 +436,47 @@ def health():
         q = {}
     return {'status': 'ok', 'mode': 'local', 'engine': 'static-triage', 'version': config.VERSION, 'workspace': store.workspace.get(), 'worker': config.WORKER_MODE,
             'embedded_worker': config.EMBEDDED_WORKER, 'queue': {'queued': q.get('queued', 0), 'running': q.get('running', 0), 'max_pending': config.MAX_QUEUE}}
+
+
+@app.get('/api/system/selftest')
+def selftest():
+    """Autoteste público: diz exatamente onde o backend falha (sem expor segredos).
+
+    Útil para diagnosticar o ambiente serverless. Reporta o backend de banco em uso
+    e o resultado de cada etapa crítica (init, contagem, sessão, cofre)."""
+    from . import db as _db
+    out = {'version': config.VERSION,
+           'db_backend': 'turso' if _db.turso_ready() else 'sqlite',
+           'enable_turso': os.environ.get('CIS_ENABLE_TURSO', '(não definido)'),
+           'data_dir': str(store.data_dir()),
+           'checks': []}
+
+    def _check(name, fn):
+        try:
+            fn()
+            out['checks'].append({'step': name, 'ok': True})
+        except Exception as exc:  # noqa: BLE001
+            out['checks'].append({'step': name, 'ok': False, 'error': f'{type(exc).__name__}: {exc}'})
+
+    _check('store_init', store.init_all)
+    _check('accounts_init', accounts.init)
+    _check('count_users', accounts.count_users)
+    _check('queue_stats', store.queue_stats)
+    _check('vault_available', vault.available)
+
+    def _session():
+        email = os.environ.get('CIS_ADMIN_EMAIL', 'viniciussouza742@gmail.com')
+        user = accounts.get_user(email=email)
+        if not user:
+            raise RuntimeError(f'admin {email} não encontrado')
+        tok = accounts.create_session(user['id'])
+        if not accounts.resolve_session(tok):
+            raise RuntimeError('sessão criada mas não resolvida')
+        accounts.revoke_session(tok)
+    _check('session_roundtrip', _session)
+
+    out['ok'] = all(c['ok'] for c in out['checks'])
+    return out
 
 
 @app.get('/api/system/diagnostics')

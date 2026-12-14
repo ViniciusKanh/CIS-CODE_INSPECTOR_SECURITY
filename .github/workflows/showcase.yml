@@ -2,12 +2,8 @@ name: Showcase (screenshots + vídeo do app)
 
 # Sobe o app, captura as telas e grava um vídeo de uso, e atualiza o README.
 # Roda a cada push na main (ignorando as próprias mudanças de mídia) e sob demanda.
+# Rodar manualmente (Actions → Showcase → Run workflow) para não commitar a cada push.
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/media/**'
-      - 'README.md'
   workflow_dispatch:
 
 permissions:
