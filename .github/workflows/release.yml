@@ -57,5 +57,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           npm version $env:CIS_VERSION --no-git-tag-version --allow-same-version
-          npm ci
+          npm install
           npm run release
