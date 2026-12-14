@@ -3,4 +3,4 @@
 fastapi>=0.115,<1
 cryptography>=42,<47
 # Driver do Turso (libSQL) — usado só quando TURSO_DATABASE_URL está definido.
-libsql-experimental>=0.0.37
+libsql-experimental>=0.0.55
