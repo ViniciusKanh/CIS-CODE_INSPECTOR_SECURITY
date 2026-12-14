@@ -1,0 +1,33 @@
+# Blueprint do Render para o CIS completo (motor + scanners + frontend).
+# Render → New → Blueprint → aponte para este repositório.
+# Persistência: o disco abaixo exige um plano pago. No plano grátis, os dados são
+# efêmeros; para persistir sem disco, use Turso (CIS_ENABLE_TURSO=1 + TURSO_*).
+services:
+  - type: web
+    name: cis-code-inspector
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: CIS_SECRET_KEY
+        generateValue: true          # gerado automaticamente
+      - key: CIS_ADMIN_EMAIL
+        sync: false                  # você preenche no painel
+      - key: CIS_ADMIN_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # Persistência via Turso (recomendado no plano grátis):
+      - key: CIS_ENABLE_TURSO
+        value: "1"
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+    # Persistência via disco (requer plano pago; remova o Turso acima se usar disco):
+    # disk:
+    #   name: cis-data
+    #   mountPath: /data
+    #   sizeGB: 1
