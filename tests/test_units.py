@@ -275,6 +275,7 @@ def test_search_path_includes_cis_tools_and_interpreter(tmp_path, monkeypatch):
     """No Windows o venv costuma não estar ativado: scanners instalados via pip devem ser encontrados."""
     import sys
     from cis.tools import search_path
+    monkeypatch.setattr(config, 'TOOLS_DIRS', [tmp_path])
     monkeypatch.setattr(config, 'TOOLS_DIR', tmp_path)
     monkeypatch.setattr(config, 'INCLUDE_INTERPRETER_DIR', True)
     parts = search_path().split(__import__('os').pathsep)

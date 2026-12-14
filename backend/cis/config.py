@@ -30,7 +30,11 @@ FRONTEND_DIST = Path(os.environ.get('CIS_FRONTEND_DIST', str(ROOT / 'frontend' /
 LEGACY_FRONTEND = ROOT / 'frontend-legacy'
 RULES_DIR = ROOT / 'rules'
 # Binários de scanners provisionados por scripts/install_tools.py (somente leitura para o worker).
-TOOLS_DIR = Path(os.environ.get('CIS_TOOLS_DIR', str(ROOT / 'tools' / 'bin'))).resolve()
+# CIS_TOOLS_DIR aceita VÁRIAS pastas separadas por os.pathsep (ex.: no Windows
+# "C:\proj\.venv\Scripts;C:\proj\tools\bin"), para o EXE achar scanners de um venv.
+_tools_raw = os.environ.get('CIS_TOOLS_DIR', str(ROOT / 'tools' / 'bin'))
+TOOLS_DIRS = [Path(p).resolve() for p in _tools_raw.split(os.pathsep) if p.strip()] or [(ROOT / 'tools' / 'bin').resolve()]
+TOOLS_DIR = TOOLS_DIRS[0]  # pasta primária (onde o install_tools grava os binários)
 # Inclui o diretório do interpretador (venv/Scripts no Windows, venv/bin em POSIX) na busca de ferramentas.
 INCLUDE_INTERPRETER_DIR = _bool('CIS_INCLUDE_INTERPRETER_DIR', True)
 

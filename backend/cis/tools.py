@@ -42,7 +42,7 @@ def search_path() -> str:
     (onde o pip instala bandit/semgrep/pip-audit/checkov, mesmo sem ativar o venv — caso comum no
     Windows ao rodar ``.venv\\Scripts\\python.exe -m uvicorn``) → PATH do sistema.
     """
-    extra = [str(config.TOOLS_DIR)]
+    extra = [str(d) for d in config.TOOLS_DIRS]
     if config.INCLUDE_INTERPRETER_DIR:
         extra.append(str(Path(sys.executable).parent))
     seen, parts = set(), []
