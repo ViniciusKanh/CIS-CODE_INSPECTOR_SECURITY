@@ -1,6 +1,7 @@
 fastapi>=0.115,<1
 uvicorn>=0.30,<1
 cryptography>=42,<47
-# Banco na nuvem (Turso) para EXE/local/container. Opcional em runtime: se a roda
-# não existir para a plataforma, o backend cai para SQLite local automaticamente.
-libsql-experimental>=0.0.37; platform_system != "Emscripten"
+# NOTA: libsql-experimental (Turso) NÃO entra aqui — não há wheel para Windows e o
+# build do EXE compilaria do zero (Rust+CMake) e quebra no runner. O Turso é instalado
+# só onde há suporte nativo (container Linux, via Dockerfile). No Windows/EXE o backend
+# usa SQLite local e a tela "Banco na nuvem" informa que o Turso não está disponível ali.

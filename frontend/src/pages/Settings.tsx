@@ -124,6 +124,7 @@ export default function SettingsPage() {
               ['CIS_SECRET_KEY', cloud.secret_set ? 'definida' : '—'],
               ['libSQL neste backend', cloud.libsql_available ? 'disponível' : 'indisponível (sem Turso aqui)'],
             ]} />
+            {!cloud.libsql_available && <p className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-[11.5px] text-muted">Este backend não embute a biblioteca do Turso (o EXE do Windows não a suporta). Aqui o CIS usa banco local. Para o banco compartilhado na nuvem, use a implantação em container (Linux), que roda o Turso e todos os scanners.</p>}
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <input className="input sm:col-span-2" placeholder="libsql://seu-banco.turso.io" value={cloudForm.database_url} onChange={(e) => setCloudForm({ ...cloudForm, database_url: e.target.value })} />
               <input className="input" type="password" autoComplete="off" placeholder={cloud.token_set ? 'Turso auth token (manter atual: deixe vazio)' : 'Turso auth token'} value={cloudForm.auth_token} onChange={(e) => setCloudForm({ ...cloudForm, auth_token: e.target.value })} />
