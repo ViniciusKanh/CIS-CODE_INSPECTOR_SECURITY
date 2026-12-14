@@ -12,6 +12,7 @@ const { autoUpdater } = require('electron-updater')
 let backend = null
 let win = null
 let PORT = 8765
+let backendLog = null
 
 function resourcesPath() {
   // Em dev: ../ (raiz do repo). Empacotado: process.resourcesPath.
@@ -87,7 +88,11 @@ async function startBackend() {
     // Worker inline (em thread), sem multiprocessing — evita o .exe empacotado se re-executar.
     CIS_WORKER_MODE: 'inline',
   }
-  backend = spawn(bin, [], { env, stdio: 'ignore', windowsHide: true })
+  // Grava o stdout/stderr do backend num log, para diagnóstico.
+  backendLog = path.join(app.getPath('userData'), 'backend.log')
+  let out = 'ignore'
+  try { out = fs.openSync(backendLog, 'w') } catch (e) { out = 'ignore' }
+  backend = spawn(bin, [], { env, stdio: ['ignore', out, out], windowsHide: true })
   backend.on('exit', (code) => {
     if (code && win) dialog.showErrorBox('CIS', `O backend encerrou inesperadamente (código ${code}).`)
   })
@@ -129,7 +134,11 @@ app.whenReady().then(async () => {
     createWindow()
     setupUpdates()
   } catch (e) {
-    dialog.showErrorBox('CIS', 'Falha ao iniciar o backend: ' + (e && e.message))
+    let tail = ''
+    try { tail = fs.readFileSync(backendLog, 'utf8').slice(-2000) } catch (_) { /* noop */ }
+    dialog.showErrorBox('CIS', 'Falha ao iniciar o backend: ' + (e && e.message)
+      + (tail ? '\n\n--- log do backend ---\n' + tail : '')
+      + (backendLog ? '\n\nLog completo: ' + backendLog : ''))
     app.quit()
   }
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })

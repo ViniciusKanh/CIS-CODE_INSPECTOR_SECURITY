@@ -24,10 +24,13 @@ def main() -> int:
             sys.path.insert(0, base)
 
     import uvicorn
+    # Importa o app como OBJETO (não string): no .exe empacotado o import por string
+    # 'cis.api:app' do uvicorn costuma falhar; passar o objeto evita isso.
+    from cis.api import app
 
     port = int(os.environ.get('CIS_PORT', '8765'))
     host = os.environ.get('CIS_HOST', '127.0.0.1')
-    uvicorn.run('cis.api:app', host=host, port=port, log_level='warning')
+    uvicorn.run(app, host=host, port=port, log_level='info', workers=1, loop='asyncio')
     return 0
 
 
